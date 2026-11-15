@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildPublicStatus } = require('../status-metrics');
+const { buildPublicStatus, buildAccountHealth } = require('../status-metrics');
 
 test('builds a privacy-safe public status summary', () => {
   const db = {
@@ -24,8 +24,44 @@ test('builds a privacy-safe public status summary', () => {
     processUptimeSec: 99,
     systemUptimeSec: 110,
     lastSuccessAt: 12345,
+    parseStatus: 'ok',
+    account: {
+      total: 1,
+      valid: 1,
+      invalid: 0,
+      vip: 0,
+      lastCheckAt: 0,
+      vipDueAt: 0,
+      vipLeftDays: 0,
+      status: 'ok',
+      message: '等待首次检测',
+    },
     updatedAt: got.updatedAt,
   });
   const text = JSON.stringify(got);
   for (const secret of ['secret', '1.2.3.4', 'private', 'SESSDATA']) assert.equal(text.includes(secret), false);
+});
+
+test('marks parsing degraded when every account cookie is invalid', () => {
+  const db = {
+    accounts: [
+      { name: 'hidden', cookie: 'SESSDATA=secret', valid: false, lastCheck: 1234 },
+    ],
+  };
+  const health = buildAccountHealth(db);
+  assert.deepEqual(health, {
+    total: 1,
+    valid: 0,
+    invalid: 1,
+    vip: 0,
+    lastCheckAt: 1234,
+    vipDueAt: 0,
+    vipLeftDays: 0,
+    status: 'error',
+    message: 'Cookie 已失效，解析异常',
+  });
+  const status = buildPublicStatus(db, {}, 0);
+  assert.equal(status.service, 'degraded');
+  assert.equal(status.parseStatus, 'error');
+  assert.equal(JSON.stringify(status).includes('secret'), false);
 });

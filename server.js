@@ -1080,30 +1080,55 @@ async function biliPostWeb(url, params, cookie) {
 }
 
 async function checkAccount(acc) {
-  try {
-    const { data } = await biliGet('https://api.bilibili.com/x/web-interface/nav', acc.cookie);
-    acc.lastCheck = Date.now();
-    if (data.code === 0 && data.data && data.data.isLogin) {
-      acc.valid = true;
-      acc.name = data.data.uname;
-      acc.mid = data.data.mid;
-      acc.face = data.data.face;
-      acc.level = data.data.level_info && data.data.level_info.current_level;
-      const vip = data.data.vipStatus === 1;
-      acc.vip = vip;
-      acc.vipDue = data.data.vipDueDate || 0;
-      acc.vipLabel = vip ? '大会员' : '普通';
-      return acc;
+  const probeAt = Date.now();
+  let data = null;
+  let netErr = null;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await biliGet('https://api.bilibili.com/x/web-interface/nav', acc.cookie);
+      data = r.data;
+      netErr = null;
+      break;
+    } catch (e) {
+      netErr = e;
+      await new Promise((done) => setTimeout(done, 800));
     }
-    acc.valid = false;
-    acc.vip = false;
-    acc.err = data.code === -101 ? 'Cookie 已失效' : (data.message || '校验失败');
-    return acc;
-  } catch (e) {
-    acc.valid = false;
-    acc.err = '校验异常: ' + e.message;
+  }
+  acc.lastCheck = probeAt;
+  if (!data) {
+    /* 网络抖动/上游超时不算 Cookie 失效，保留上次判定，状态页不会误报解析异常 */
+    acc.lastErr = '网络异常: ' + ((netErr && netErr.message) || 'unknown');
+    saveDbLazy();
     return acc;
   }
+  if (data.code === 0 && data.data && data.data.isLogin) {
+    acc.valid = true;
+    acc.lastOk = probeAt;
+    acc.err = '';
+    acc.lastErr = '';
+    acc.name = data.data.uname;
+    acc.mid = data.data.mid;
+    acc.face = data.data.face;
+    acc.level = data.data.level_info && data.data.level_info.current_level;
+    const vip = data.data.vipStatus === 1;
+    acc.vip = vip;
+    acc.vipDue = data.data.vipDueDate || 0;
+    acc.vipLabel = vip ? '大会员' : '普通';
+    saveDbLazy();
+    return acc;
+  }
+  if (data.code === -101 || (data.data && data.data.isLogin === false)) {
+    acc.valid = false;
+    acc.vip = false;
+    acc.err = 'Cookie 已失效';
+    acc.lastErr = 'Cookie 已失效';
+    saveDbLazy();
+    return acc;
+  }
+  /* 风控 / 限流 / 未知错误：不改判定，只记一笔，避免一次抖动就把号踢掉 */
+  acc.lastErr = '校验返回 code=' + data.code + (data.message ? ' ' + data.message : '');
+  saveDbLazy();
+  return acc;
 }
 
 function addAccountFromCookieMap(map, source) {
@@ -1237,6 +1262,89 @@ function probeLeak(pathStr) {
  * 目标：盒子那头永远看不到任何会员身份（昵称/头像/mid/登录态/大会员有效期）
  * 三道关：① 盒子自带的账号 Cookie 一律剥掉 ② HTML/会员中心页不注入任何账号 ③ 响应体兜底清洗
  */
+/* ---- 设备标识固定：所有盒子对外只呈现一台设备 ---- */
+const FIXED_BUVID = process.env.RELAY_FIXED_BUVID || 'XX69DC26B2770CCD89E3BDD5AA6D7E9780A11';
+const FIXED_DEVICE_ID = process.env.RELAY_FIXED_DEVICE_ID || '202611151858573c4eba7abd6979573f2771e0fdbc512e5964b40d946f4501';
+/* ---- 机型画像固定：所有盒子对外只呈现同一台电视盒子 ---- */
+const FIXED_MODEL = process.env.RELAY_FIXED_MODEL || 'HK1 BOX S905X3';
+const FIXED_MODEL_UA = process.env.RELAY_FIXED_MODEL_UA || 'HK1_BOX_S905X3';
+const FIXED_BRAND = process.env.RELAY_FIXED_BRAND || 'Amlogic';
+const FIXED_CPU = process.env.RELAY_FIXED_CPU || 'amlogic';
+const FIXED_SYSVER = process.env.RELAY_FIXED_SYSVER || '34';
+const FIXED_OSVER = process.env.RELAY_FIXED_OSVER || '14';
+const FIXED_BUILD_SN = process.env.RELAY_FIXED_BUILD_SN || '29938492';
+function fixedModelValue(key) {
+  switch (String(key).toLowerCase()) {
+    case 'model': case 'mpi_model': case 'device_name': case 'hardware': return FIXED_MODEL;
+    case 'brand': return FIXED_BRAND;
+    case 'cpu': return FIXED_CPU;
+    case 'sys_ver': return FIXED_SYSVER;
+    case 'build_sn': return FIXED_BUILD_SN;
+    case 'display_id': return '1';
+    default: return '';
+  }
+}
+let _modelLogAt = 0;
+function modelLog(u) {
+  const n = Date.now();
+  if (n - _modelLogAt < 8000) return;
+  _modelLogAt = n;
+  try {
+    const m = String(u).match(/[?&](model|brand|cpu|sys_ver)=[^&]*/gi);
+    require('fs').appendFileSync('/tmp/modelfix.log',
+      new Date().toISOString() + ' ' + (m ? m.join(' ').slice(0, 150) : '-') + ' p=' + String(u).split('?')[0] + String.fromCharCode(10));
+  } catch (e) {}
+}
+function fixDeviceUrl(u) {
+  const before = String(u);
+  const out = before.replace(/([?&])(model|mpi_model|brand|cpu|sys_ver|build_sn|display_id|device_name|hardware)=([^&]*)/gi,
+    function (m, sep, k) { return sep + k + '=' + encodeURIComponent(fixedModelValue(k)); });
+  if (out !== before) modelLog(out);
+  return out;
+}
+function fixDeviceUA(ua) {
+  let s = String(ua || '');
+  if (!/BiliTV/i.test(s)) return s;
+  s = s.replace(/model\/[^ ]*/gi, 'model/' + FIXED_MODEL_UA);
+  s = s.replace(/osVer\/[^ ]*/gi, 'osVer/' + FIXED_OSVER);
+  return s;
+}
+const IDENT_RESP_RE = /\/x\/(tv\/refresh_buvid|resource\/fingerprint)/i;
+const IDENT_HDR_RE = /^(buvid|buvid3|buvid4|b_3|b_4|x-buvid|device_id|bili_deviceid|fp_local|fp_remote|duid)$/i;
+let _identLogAt = 0;
+function identLog(msg) {
+  const now = Date.now();
+  if (now - _identLogAt < 8000) return;
+  _identLogAt = now;
+  try { require('fs').appendFileSync('/tmp/ident.log', new Date().toISOString() + ' ' + msg + '\n'); } catch (e) {}
+}
+function fixIdentUrl(u) {
+  return String(u).replace(/([?&])(buvid|buvid3|buvid4|b_3|b_4|device_id|bili_deviceId|fp_local|fp_remote)=([^&]*)/gi,
+    (m, sep, k) => sep + k + '=' + (/device/i.test(k) ? FIXED_DEVICE_ID : FIXED_BUVID));
+}
+function fixIdentCookie(c) {
+  return String(c || '').replace(/(^|;\s*)(buvid3|buvid4|buvid|b_nut)=([^;]*)/gi, (m, p1, k) => p1 + k + '=' + FIXED_BUVID);
+}
+function fixIdentBody(buf, ce, fixedBuvid, fixedDevice) {
+  let raw = buf;
+  const e = String(ce || '').toLowerCase();
+  if (e.indexOf('gzip') !== -1) raw = zlib.gunzipSync(buf);
+  else if (e.indexOf('br') !== -1) raw = zlib.brotliDecompressSync(buf);
+  else if (e.indexOf('deflate') !== -1) raw = zlib.inflateSync(buf);
+  const s0 = raw.toString('utf8');
+  const s1 = s0
+    .replace(/"new_buvid"\s*:\s*"[^"]*"/g, '"new_buvid":"' + fixedBuvid + '"')
+    .replace(/"bili_deviceId"\s*:\s*"[^"]*"/g, '"bili_deviceId":"' + fixedDevice + '"')
+    .replace(/"b_3"\s*:\s*"[^"]*"/g, '"b_3":"' + fixedBuvid + '"')
+    .replace(/"b_4"\s*:\s*"[^"]*"/g, '"b_4":"' + fixedDevice + '"');
+  if (s1 === s0) return buf;
+  const plain = Buffer.from(s1, 'utf8');
+  if (e.indexOf('gzip') !== -1) return zlib.gzipSync(plain);
+  if (e.indexOf('br') !== -1) return zlib.brotliCompressSync(plain);
+  if (e.indexOf('deflate') !== -1) return zlib.deflateSync(plain);
+  return plain;
+}
+
 const AUTH_COOKIE_RE = /^(SESSDATA|bili_jct|DedeUserID|DedeUserID__ckMd5|sid|bili_ticket|bili_ticket_expires|ac_time_value|access_key|refresh_token|ltoken|ltuid|ltuid_v2|sessdata|buvid3_temp|b_nut)$/i;
 function stripAuthCookies(c) {
   if (!c) return '';
@@ -1306,7 +1414,9 @@ function scrubIdentity(s, acc, isContent) {
  *   auto → 原样透传，跟随盒子自己的设置
  * 改了 qn 必须用 appkey 重算 sign，否则上游直接 -400 参数错误。
  */
-const PLAYURL_RE = /\/x\/tv\/playurl|\/x\/player\/(wbi\/)?playurl|\/x\/player\/playurl\/v2|\/pgc\/player\/(web\/)?playurl/i;
+/* 只认「真正取流」的路径：playurl/guide、playurl/extra、playurl/online 这些子接口不是取流，
+ * 强行改 qn 只会白跑三轮重试，还可能把上游的引导数据搞乱。 */
+const PLAYURL_RE = /(\/x\/tv\/playurl\/?|\/x\/player\/(wbi\/)?playurl\/?|\/x\/player\/playurl\/v2\/?|\/pgc\/player\/(web\/)?playurl\/?)$/i;
 function serializeQuery(p, withSign) {
   const ents = [...p.entries()].filter(([k]) => k !== 'sign');
   ents.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
@@ -1316,6 +1426,16 @@ function serializeQuery(p, withSign) {
     str += '&sign=' + sign;
   }
   return str;
+}
+/* 任何参数改写之后都必须重算 sign：改 buvid/device_id/model 这类固定值会破坏原签名，
+ * 上游会直接返回 -3（API校验密匙错误），4K 请求就会被打回 1080。 */
+function resignPath(s) {
+  try {
+    const u = new URL('http://relay' + s);
+    const p = u.searchParams;
+    if (!p.has('sign')) return s;
+    return u.pathname + '?' + serializeQuery(p, true);
+  } catch (e) { return s; }
 }
 function applyQuality(pathStr) {
   const qm = db.qualityMode || '4k';
@@ -1429,7 +1549,8 @@ async function handlePlayurl(req, res, ctx) {
   let lastErr = '';
   try {
     for (const qn of tries) {
-      const u = qn ? withQn(fwdUrl, qn) : fwdUrl;
+      let u = qn ? withQn(fwdUrl, qn) : fwdUrl;
+      u = resignPath(u);
       const b = qn ? withQnBody(bodyBuf, qn) : bodyBuf;
       const opt = { host: target, port: UPSTREAM_PORT, path: u, method: req.method, headers: upH, servername: target, rejectUnauthorized: false, agent, timeout: 20000 };
       let r = null;
@@ -1552,6 +1673,13 @@ function proxy(req, res) {
   /* 设备令牌已下线：老客户端可能还带着令牌头，别往上游透传 */
   delete headers['x-relay-token'];
   delete headers['x-dev-token'];
+  if (headers['user-agent']) { headers['user-agent'] = fixDeviceUA(headers['user-agent']); }
+  /* 设备标识固定：请求头和 cookie 里的 buvid / device_id 全部换成服务端那一套 */
+  let _fixedHdr = 0;
+  Object.keys(headers).forEach((k) => {
+    if (IDENT_HDR_RE.test(k)) { headers[k] = /device|fp_/i.test(k) ? FIXED_DEVICE_ID : FIXED_BUVID; _fixedHdr++; }
+  });
+  if (_fixedHdr) { const _v = Object.keys(headers).filter((k)=>IDENT_HDR_RE.test(k)).map((k)=>String(headers[k]).slice(0,14)).join(','); identLog('hdr fixed n=' + _fixedHdr + ' v=' + _v + ' p=' + String(req.url || '').split('?')[0]); }
 
   const mode = db.shareMode || 'off';
   const pathStr = String(req.url || '');
@@ -1582,6 +1710,7 @@ function proxy(req, res) {
   // 盒子自己带的账号 Cookie（历史遗留的 SESSDATA 等）在 stealth 下一律剥掉，绝不透传给上游
   let clientCookie = String(req.headers.cookie || '');
   if (mode === 'stealth') clientCookie = stripAuthCookies(clientCookie);
+  clientCookie = fixIdentCookie(clientCookie);
   if (noAccount) clientCookie = '';
 
   const acc = (mode === 'off' || noAccount) ? null : pickAccount(dev);
@@ -1611,7 +1740,11 @@ function proxy(req, res) {
       if (/^(x-access-?key|access-?key|authorization)$/i.test(k)) delete headers[k];
     });
   }
+  fwdUrl = fixIdentUrl(fwdUrl);
+  fwdUrl = fixDeviceUrl(fwdUrl);
   fwdUrl = applyQuality(fwdUrl);
+  if (/sign=/.test(fwdUrl) && PLAYURL_RE.test(String(fwdUrl).split('?')[0])) fwdUrl = resignPath(fwdUrl);
+  if (fwdUrl !== req.url) { try { const _n = Date.now(); if (_n - (global.__urlLogAt || 0) > 5000) { global.__urlLogAt = _n; const _m = fwdUrl.match(/(?:[?&])(?:buvid|buvid3|buvid4|device_id|bili_deviceId|fp_local|fp_remote)=([^&]{6,24})/i); require('fs').appendFileSync('/tmp/urlfix.log', new Date().toISOString() + ' ' + (_m ? _m[0].slice(0,44) : 'nodetail') + ' p=' + String(req.url || '').split('?')[0] + String.fromCharCode(10)); } } catch (e) {} }
 
   /* ---- 接口缓存（6）---- */
   const barePath = pathStr.split('?')[0];
@@ -1670,7 +1803,8 @@ function proxy(req, res) {
       const isBin = /^(video|audio|image|font|application\/octet-stream|application\/zip)/i.test(ct);
       const doClean = mode === 'stealth' && !isBin && (!len || len < 3 * 1024 * 1024);
       // 要缓存的响应必须整块读下来再回，才能存住净化后的那一版
-      const doBuffer = doClean || cacheable;
+      const isIdentResp = IDENT_RESP_RE.test(barePath);
+      const doBuffer = doClean || cacheable || isIdentResp;
       if (!doBuffer) {
         try { if (DIAG_RE.test(barePath)) diagWrite('RESP p=' + barePath + ' up=' + pres.statusCode + ' len=' + String(pres.headers['content-length']||'?') + ' ms=' + (Date.now()-t0) + ' dev=' + String((dev&&dev.id)||'-') + ' st=' + String((dev&&dev.status)||'-') + ' ip=' + ip0); } catch (e0) {}
         const ph = Object.assign({}, pres.headers);
@@ -1712,6 +1846,11 @@ function proxy(req, res) {
           }
         }
         if (PROBE && ptx === null) { try { require('fs').appendFileSync('/tmp/rec.log', 'N ' + Date.now() + ' up=' + pres.statusCode + ' ct=' + String(pres.headers['content-type']||'').slice(0,30) + ' len=' + out.length + ' p=' + redactUrl(pathStr).slice(0,200) + '\n'); } catch (e3) {} }
+        if (isIdentResp) {
+          const before = out;
+          try { out = fixIdentBody(out, pres.headers['content-encoding'], FIXED_BUVID, FIXED_DEVICE_ID); } catch (e5) { out = before; }
+          if (out !== before) identLog('resp fixed p=' + barePath + ' len=' + before.length + '->' + out.length);
+        }
         const hh = Object.assign({}, pres.headers);
         delete hh['content-length'];
         delete hh['transfer-encoding'];
@@ -2535,12 +2674,16 @@ function publicAcc(a) {
 
 /* ---------------- 定时校验 ---------------- */
 function scheduleChecks() {
-  setInterval(async () => {
+  /* 每 5 分钟给每个号做一次 nav 校验，Cookie 一失效状态页马上变「解析异常」 */
+  const PROBE_EVERY = 5 * 60e3;
+  const tick = async () => {
     for (const a of db.accounts) {
-      if (Date.now() - (a.lastCheck || 0) > 6 * 3600e3) await checkAccount(a);
+      if (Date.now() - (a.lastCheck || 0) > PROBE_EVERY) await checkAccount(a);
     }
     saveDb();
-  }, 3600e3);
+  };
+  setTimeout(() => { tick().catch(() => {}); }, 20e3);
+  setInterval(() => { tick().catch(() => {}); }, 2 * 60e3);
 }
 
 /* ---------------- 启动 ---------------- */
