@@ -7,6 +7,9 @@ data.json.*
 *.sqlite
 *.sqlite3
 *.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
 admin-password.txt
 .env
 .env.*

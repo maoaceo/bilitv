@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const os = require('os');
 const sysban = require('./sysban');
+const { StateStore } = require('./state-store');
 const { createSystemMetricsSampler } = require('./system-metrics');
 const { buildPublicStatus } = require('./status-metrics');
 const { buildSmsSendPayload, buildSmsLoginPayload, collectCookieMap } = require('./sms-login');
@@ -30,7 +31,8 @@ const {
 } = require('./device-identity');
 
 const ROOT = __dirname;
-const DATA_FILE = path.join(ROOT, 'data.json');
+
+const SQLITE_FILE = process.env.STATE_DB || path.join(ROOT, 'data.sqlite3');
 const PUBLIC = path.join(ROOT, 'public');
 const PORT = parseInt(process.env.PORT || '8601', 10);
 const BIND = process.env.BIND || '0.0.0.0';
@@ -178,6 +180,12 @@ let db = {
   /* —— 分地区代理出口 —— */
   egressProxy: { enabled: false, cn: '', hk: '', tw: '', th: '', default: '' },
 };
+const stateStore = new StateStore(SQLITE_FILE, {
+
+  historyLimit: 5,
+  historyIntervalMs: 5 * 60e3,
+
+});
 const sessions = new Map();
 const SMS_FLOWS = new Map();
 const SMS_FLOW_TTL = 10 * 60e3;
@@ -229,8 +237,11 @@ function loginOk(ip) { LOGIN_FAIL.delete(ip); LOGIN_LASTLOG.delete(ip); }
 
 function loadDb() {
   try {
-    db = Object.assign(db, JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')));
-  } catch (e) { /* 首次启动 */ }
+    db = Object.assign(db, stateStore.load(db));
+  } catch (e) {
+    console.error('[storage] SQLite 加载失败: ' + e.message);
+    throw e;
+  }
   if (!db.salt) {
     db.salt = crypto.randomBytes(16).toString('hex');
     const pass = crypto.randomBytes(6).toString('base64').replace(/[+/=]/g, '').slice(0, 10);
@@ -257,7 +268,7 @@ function loadDb() {
   normalizeSecurity();
   migrateDevices();
 }
-/* 老 data.json 没有这些键时补默认值，并挡住离谱的数值（填 0 / 负数 / 特别大都不行） */
+/* 旧状态没有这些键时补默认值，并挡住离谱的数值（填 0 / 负数 / 特别大都不行） */
 function normalizeSecurity() {
   const num = (k, def, lo, hi) => {
     const v = Number(db[k]);
@@ -299,7 +310,16 @@ function migrateDevices() {
   }
 }
 function saveDb() {
-  try { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2), { mode: 0o600 }); } catch (e) { console.error('save fail', e.message); }
+  try {
+    stateStore.save(db);
+  } catch (e) {
+    console.error('[storage] SQLite 保存失败，丢弃未提交状态并退出: ' + e.message);
+    // Fail closed even inside HTTP/timer callbacks whose callers catch errors.
+    // Do not flush mutated memory on this path; restart from the last commit.
+    process.exit(1);
+    throw e; // Preserve the error if exit is intercepted by an embedding/test.
+
+  }
 }
 let lastSave = 0;
 function saveDbLazy() {
@@ -970,7 +990,7 @@ function ipSeg(ip) {
 }
 
 /* 设备网络足迹：只留 24 小时、最多 30 条；同一 IP 5 分钟内不重复写，少落盘 */
-const IPLOG = new Map();   // 设备ID -> { IP: 最近一次时间 }，只在内存里，不落盘（data.json 已经不小了）
+const IPLOG = new Map();   // 设备ID -> { IP: 最近一次时间 }，只在内存里，不增加持久化状态体积
 function ipLogOf(dev) {
   if (!dev || !dev.id) return {};
   let m = IPLOG.get(dev.id);
@@ -1079,7 +1099,7 @@ function json(res, code, obj) {
   res.end(body);
 }
 
-/* 授权页对外地址：默认使用面板 HTTPS 域名，data.json 里可用 authUrl/authHost 覆盖 */
+/* 授权页对外地址：默认使用面板 HTTPS 域名，持久化状态可用 authUrl/authHost 覆盖 */
 function authUrlOf() {
   if (db.authUrl) return String(db.authUrl);
   const host = db.authHost ? String(db.authHost) : 'panel.b.xaitr.com';
@@ -2287,7 +2307,7 @@ async function handlePanel(req, res, url) {
     try {
       fs.writeFileSync(path.join(ROOT, 'admin-password.txt'),
         '后台密码已于 ' + new Date().toLocaleString('zh-CN', { hour12: false }) + ' 在后台被修改，本文件不再保存明文密码。\n' +
-        '忘记密码：停服后删除 data.json 里的 salt 和 passHash 两个字段，再启动服务，会重新生成一个随机密码并写回本文件。\n',
+        '修改密码请使用管理面板；忘记密码请联系管理员，备份并停服后离线修改 SQLite app_state payload 中的 salt/passHash。不要删除数据库。\n',
         { mode: 0o600 });
     } catch (e) { /* 忽略：写不进去不影响改密 */ }
     log('panel', '管理员密码已修改（其他设备的登录已失效）');
@@ -2824,8 +2844,9 @@ function scheduleChecks() {
 /* ---------------- 启动 ---------------- */
 setupFileLog();
 loadDb();
-/* 数据文件含全部会员 Cookie，权限收紧到只有服务账号可读（每次启动都修一遍） */
-try { fs.chmodSync(DATA_FILE, 0o600); } catch (e) { /* ignore */ }
+/* SQLite 主库含会员 Cookie，权限每次启动都收紧到 0600 */
+try { fs.chmodSync(SQLITE_FILE, 0o600); } catch (e) { /* ignore */ }
+console.log('[storage] 纯 SQLite WAL 存储已启用');
 function onRequest(req, res) {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/status' || url.pathname === '/status/' || url.pathname === '/status-api') {
@@ -2839,10 +2860,35 @@ function onRequest(req, res) {
   proxy(req, res);
 }
 const listenPorts = Array.from(new Set([PORT].concat(Object.keys(PORT_UPSTREAM).map(Number)))).sort((a, b) => a - b);
+const servers = [];
 for (const p of listenPorts) {
   const s = http.createServer(onRequest);
   s.on('error', (e) => console.error('[bili-relay] listen ' + p + ' failed: ' + e.message));
   s.listen(p, BIND, () => console.log('[bili-relay] listening on ' + BIND + ':' + p + (PORT_UPSTREAM[p] ? ' -> ' + UPSTREAM[PORT_UPSTREAM[p]] : ' (按 Host 分流)')));
+  servers.push(s);
 }
 scheduleChecks();
 try { sysBanRestore(); } catch (e) { console.error('[bili-relay] sysban restore fail: ' + e.message); }
+const checkpointTimer = setInterval(() => { try { stateStore.checkpoint(); } catch (e) { console.error('[storage] checkpoint fail: ' + e.message); } }, 5 * 60e3);
+if (checkpointTimer.unref) checkpointTimer.unref();
+let shuttingDown = false;
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log('[storage] ' + signal + '，同步 SQLite');
+  let left = servers.length;
+  const finish = () => {
+    try { stateStore.close(db); } catch (e) {
+      console.error('[storage] close fail: ' + e.message);
+      process.exit(1);
+      return;
+    }
+    process.exit(0);
+  };
+  if (!left) return finish();
+  servers.forEach((server) => server.close(() => { left--; if (!left) finish(); }));
+  const force = setTimeout(finish, 5000);
+  if (force.unref) force.unref();
+}
+process.once('SIGTERM', () => shutdown('SIGTERM'));
+process.once('SIGINT', () => shutdown('SIGINT'));

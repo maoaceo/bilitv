@@ -33,11 +33,16 @@ BIND=127.0.0.1 PORT=8601 npm start
 
 首次启动会在项目目录生成：
 
-- `data.json`：设备、账号和配置状态，包含敏感信息
+- `data.sqlite3`：SQLite主数据库，使用WAL和事务，包含设备、账号、黑名单及配置
+
 - `admin-password.txt`：初始后台密码
 - `logs/`：运行日志
 
-这些文件已在 `.gitignore` 中排除。请将目录权限设为仅服务用户可读。
+SQLite数据库权限为 `0600`，保留WAL、FULL同步和最多5份间隔历史快照。这些文件已在 `.gitignore` 中排除，请将目录权限设为仅服务用户可读。可用 `STATE_DB=/path/to/data.sqlite3` 覆盖数据库路径。
+
+仅使用SQLite：不读取、创建、更新或回退到 `data.json`。空数据库按默认配置初始化；已有数据库读取 `app_state`。请确认生产 `STATE_DB` 路径正确，错误的新路径会初始化空状态，不会从旧JSON恢复。仅有JSON的旧部署须先另行完成迁移再运行本版本。
+
+SQLite保存失败会记录错误并立即以状态码1退出（包括HTTP和定时任务），不再继续提供未持久化状态；停机保存/关闭失败也以1退出。应配置systemd自动重启，例如 `Restart=always` / `RestartSec=3`。重启仅恢复最后已提交的状态，**未提交写入会丢弃，并非无损恢复**；进行中的请求可能断连。现有惰性保存仍按1.5秒节流，节流期间的内存变化也可能丢失。持续存储故障会持续重启，须修复磁盘/权限问题。
 
 本机测试：
 
@@ -112,11 +117,19 @@ sudo systemctl enable --now bili-relay
 需要备份的生产文件：
 
 ```text
-data.json
+data.sqlite3
 admin-password.txt
 ```
 
-备份中含会员Cookie和设备信息，必须加密保存，禁止上传到Git仓库或公开网盘。
+`data.sqlite3` 是唯一权威存储。在线备份请使用SQLite备份API（需安装 `sqlite3` CLI），不要在checkpoint后直接在线 `cp` 主库：并发写入可能仍在WAL中。
+
+```bash
+umask 077
+sqlite3 "${STATE_DB:-data.sqlite3}" ".backup '/secure/backup/data.sqlite3'"
+sqlite3 /secure/backup/data.sqlite3 'PRAGMA quick_check;'
+```
+
+先创建仅服务用户可访问的备份目录，确认命令成功且检查返回 `ok`。恢复时先停服务，保留故障现场，再用备份恢复正确的 `STATE_DB` 路径；不要让旧的 `-wal` / `-shm` 文件混入恢复库。库内历史快照不是独立备份。备份含会员Cookie和设备信息，必须加密保存，禁止上传到Git仓库或公开网盘。旧 `data.json` 不再维护，确认独立备份有效后可人工清理。
 
 ## 安全说明
 
