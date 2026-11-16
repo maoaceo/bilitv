@@ -41,6 +41,44 @@ function buildAccountHealth(state) {
   return { total, valid, invalid, vip, lastCheckAt, vipDueAt, vipLeftDays, status, message };
 }
 
+/*
+ * 已封禁设备统计（给公开状态页用）
+ * 口径：设备状态为 deny（管理员停用/自动封禁），或设备标识命中黑名单。
+ * 只输出数量，不带出设备码 / MAC / IP，公开页不泄露标识。
+ */
+function countBlocked(state) {
+  const devs = Array.isArray(state.devices) ? state.devices.filter((d) => d && !d.orphan) : [];
+  const blk = state.blockDev && typeof state.blockDev === 'object' ? state.blockDev : {};
+  const macKey = (v) => {
+    const s = String(v || '').toLowerCase().replace(/[^0-9a-f]/g, '');
+    return s.length >= 12 && s.length <= 40 ? s : '';
+  };
+  const didKey = (v) => {
+    const s = String(v || '').toLowerCase().replace(/[^0-9a-z_-]/g, '');
+    return s.length >= 6 && s.length <= 64 ? s : '';
+  };
+  const seen = new Set();
+  let blocked = 0;
+  let auto = 0;
+  let manual = 0;
+  devs.forEach((d) => {
+    const macs = [d.mac].concat(d.macs || []).filter(Boolean).map(macKey).filter(Boolean);
+    const dids = [d.did].concat(d.dids || []).filter(Boolean).map(didKey).filter(Boolean);
+    const inBlock = macs.some((v) => blk['mac|' + v]) || dids.some((v) => blk['did|' + v]);
+    if (d.status !== 'deny' && !inBlock) return;
+    const id = String(d.id || d.mac || d.did || '');
+    if (id) {
+      if (seen.has(id)) return;
+      seen.add(id);
+    }
+    blocked += 1;
+    if (d.autoBlk) auto += 1;
+    else manual += 1;
+  });
+  const ips = state.blockIp && typeof state.blockIp === 'object' ? Object.keys(state.blockIp).length : 0;
+  return { blocked, auto, manual, ips, keys: Object.keys(blk).length };
+}
+
 function buildPublicStatus(db, metrics, systemUptimeSec) {
   const state = db || {};
   const met = metrics || {};
@@ -50,6 +88,7 @@ function buildPublicStatus(db, metrics, systemUptimeSec) {
   const todayRequests = Math.max(0, finiteNumber(met.dayOk) + finiteNumber(met.dayFail));
   const todaySuccess = Math.max(0, finiteNumber(met.dayOk));
   const account = buildAccountHealth(state);
+  const blockedInfo = countBlocked(state);
   return {
     ok: true,
     service: account.status === 'error' ? 'degraded' : 'online',
@@ -58,6 +97,10 @@ function buildPublicStatus(db, metrics, systemUptimeSec) {
     todaySuccess,
     successRate: todayRequests ? Math.round((todaySuccess / todayRequests) * 1000) / 10 : 100,
     authorizedDevices: Array.isArray(state.devices) ? state.devices.filter((d) => d && !d.orphan && d.status === 'ok').length : 0,
+    blockedDevices: blockedInfo.blocked,
+    blockedAuto: blockedInfo.auto,
+    blockedManual: blockedInfo.manual,
+    blockedIps: blockedInfo.ips,
     upstreamLatencyMs: Math.max(0, finiteNumber(met.avgMs)),
     upstreamP95Ms: Math.max(0, finiteNumber(met.p95Ms)),
     processUptimeSec: Math.max(0, Math.floor(finiteNumber(met.uptime))),

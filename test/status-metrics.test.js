@@ -19,6 +19,10 @@ test('builds a privacy-safe public status summary', () => {
     todaySuccess: 7,
     successRate: 87.5,
     authorizedDevices: 1,
+    blockedDevices: 0,
+    blockedAuto: 0,
+    blockedManual: 0,
+    blockedIps: 0,
     upstreamLatencyMs: 88,
     upstreamP95Ms: 130,
     processUptimeSec: 99,
@@ -64,4 +68,25 @@ test('marks parsing degraded when every account cookie is invalid', () => {
   assert.equal(status.service, 'degraded');
   assert.equal(status.parseStatus, 'error');
   assert.equal(JSON.stringify(status).includes('secret'), false);
+});
+
+test('counts blocked devices and IPs without exposing identifiers', () => {
+  const status = buildPublicStatus({
+    accounts: [{ cookie: 'SESSDATA=secret', valid: true }],
+    blockIp: { '198.51.100.20': { note: 'hidden' } },
+    blockDev: { 'mac|001122334455': { auto: true } },
+    devices: [
+      { id: 'auto-secret', status: 'deny', autoBlk: { at: 1 }, mac: '00:11:22:33:44:55' },
+      { id: 'manual-secret', status: 'deny', did: 'device-secret' },
+      { id: 'ok-secret', status: 'ok', did: 'allowed-device' },
+    ],
+  }, {}, 0);
+  assert.equal(status.blockedDevices, 2);
+  assert.equal(status.blockedAuto, 1);
+  assert.equal(status.blockedManual, 1);
+  assert.equal(status.blockedIps, 1);
+  const text = JSON.stringify(status);
+  for (const secret of ['198.51.100.20', '001122334455', 'auto-secret', 'manual-secret']) {
+    assert.equal(text.includes(secret), false);
+  }
 });

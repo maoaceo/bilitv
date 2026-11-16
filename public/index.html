@@ -210,6 +210,30 @@
           手动把设备移出黑名单后，计数从 0 重新开始。
         </div>
       </div>
+
+      <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px;background:#0f1420">
+        <div class="row" style="margin-bottom:10px">
+          <b style="font-size:13px">系统级封禁（内核 drop）</b>
+          <span class="badge" id="sysHint">-</span>
+          <div class="sp"></div>
+          <button id="btnSysOn" onclick="setAutoBlk({sysOn:true})">开启</button>
+          <button id="btnSysOff" onclick="setAutoBlk({sysOn:false})">关闭</button>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <span class="muted">封禁时长（小时，0 = 永久）</span>
+          <input id="sysTtl" style="width:96px" inputmode="numeric">
+          <button class="primary" onclick="setAutoBlk({sysTtl:secNum('sysTtl')})">保存时长</button>
+          <button onclick="loadBlocks()">刷新内核状态</button>
+        </div>
+        <div class="muted" style="margin-top:8px;line-height:1.9">
+          开启后，封一个 IP 会同步写进内核防火墙，命中直接在网卡入口丢包——不经过程序、不占连接、不刷面板日志，扫得再快也进不来。<br>
+          只封公网 IP：内网 / 保留地址、服务器自己的地址、白名单里的 IP 一律不动；同一个网络里还有已授权设备的，本来就只封设备不封 IP。<br>
+          面板上「移出黑名单」会同步解开内核里的那一条；把设备重新放行也会自动解开它的 IP。<br>
+          时长从封禁那一刻算，到点内核自动放行；填 0 就是永久封。<br>
+          右边的「已挡 N 个包」是内核累计丢弃的请求数——这个数字只有系统级封禁才有，因为在网络层就被丢了，程序根本收不到。
+        </div>
+      </div>
+
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
         <select id="blkKind" style="width:160px">
           <option value="ip">IP</option>
@@ -721,29 +745,40 @@ function clearUnauth(){
 }
 /* ---------------- 黑名单 ---------------- */
 const BLK={ips:[],devs:[],page:1,size:10};   // 黑名单每页 10 条
-const ABLK={on:true,num:1000,ip:true};
+const ABLK={on:true,num:1000,ip:true,sys:null};
 function loadBlocks(){
   return q('/panel-api/blocks').then(r=>{
     if(!r||!r.ok)return;
     BLK.ips=r.ips||[]; BLK.devs=r.devs||[];
     if(r.auto){ABLK.on=!!r.auto.on;ABLK.num=Number(r.auto.num)||1000;ABLK.ip=!!r.auto.ip;}
+    if(r.sys)ABLK.sys=r.sys;
     paintAutoBlk();
     renderBlocks();
   }).catch(()=>{});
 }
 function paintAutoBlk(){
+  const mk=(id,on)=>{const b=document.getElementById(id);if(b)b.classList.toggle('primary',!!on);};
   const hint=document.getElementById('ablkHint');
   if(hint){
     hint.textContent=(ABLK.on?'开':'关')+' · '+ABLK.num+' 次 · '+(ABLK.ip?'连 IP':'只封设备');
     hint.style.color=ABLK.on?'#7bd88f':'#9fb0c9';
   }
   const n=document.getElementById('abNum'); if(n&&document.activeElement!==n)n.value=ABLK.num;
-  const mk=(id,on)=>{const b=document.getElementById(id);if(b)b.classList.toggle('primary',!!on);};
   mk('btnAbOn',ABLK.on); mk('btnAbOff',!ABLK.on); mk('btnAbIpOn',ABLK.ip); mk('btnAbIpOff',!ABLK.ip);
+  const sh=document.getElementById('sysHint');
+  if(sh&&ABLK.sys){
+    const s=ABLK.sys;
+    const st=!s.tool?'内核工具不可用':(!s.ok?'未生效':('已生效 '+Number(s.count||0)+' 条'+(Number(s.hit)>0?' · 已挡 '+Number(s.hit).toLocaleString('zh-CN')+' 个包':'')));
+    sh.textContent=(s.on?'开':'关')+' · '+st+' · '+(Number(s.ttl)>0?Number(s.ttl)+' 小时':'永久');
+    sh.style.color=(s.on&&s.ok)?'#7bd88f':'#e0a97e';
+    if(s.err&&!s.ok)sh.title=s.err;
+  }
+  const t=document.getElementById('sysTtl'); if(t&&ABLK.sys&&document.activeElement!==t)t.value=ABLK.sys.ttl;
+  mk('btnSysOn',ABLK.sys&&ABLK.sys.on); mk('btnSysOff',ABLK.sys&&!ABLK.sys.on);
 }
 function setAutoBlk(patch){
   q('/panel-api/autoblk',{method:'POST',body:JSON.stringify(patch||{})}).then(r=>{
-    if(r&&r.ok){ABLK.on=!!r.on;ABLK.num=Number(r.num)||1000;ABLK.ip=!!r.ip;paintAutoBlk();}
+    if(r&&r.ok){ABLK.on=!!r.on;ABLK.num=Number(r.num)||1000;ABLK.ip=!!r.ip;if(r.sys)ABLK.sys=r.sys;paintAutoBlk();}
     else alert('没保存上，再试一次');
   }).catch(()=>alert('网络不通，再试一次'));
 }

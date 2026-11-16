@@ -11,6 +11,7 @@ const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
 const os = require('os');
+const sysban = require('./sysban');
 const { buildPublicStatus } = require('./status-metrics');
 const { buildSmsSendPayload, buildSmsLoginPayload, collectCookieMap } = require('./sms-login');
 const {
@@ -167,6 +168,10 @@ let db = {
   autoBlkOn: true,       // 未授权设备的成功请求累计满额 → 自动拉黑设备（+IP）
   autoBlkNum: 1000,      // 触发阈值：成功请求次数
   autoBlkIp: true,       // 同时拉黑它当时的网络 IP
+  /* —— 系统级封禁（内核 drop，11-16 新增）—— */
+  sysBanOn: true,        // 拉黑 IP 时同步写进 nftables，命中直接丢包
+  sysBanTtl: 720,        // 系统级封禁时长（小时），0 = 永久
+  sysBanAllow: [],       // 系统级白名单：这些 IP 永远不封
   /* —— 分地区代理出口 —— */
   egressProxy: { enabled: false, cn: '', hk: '', tw: '', th: '', default: '' },
 };
@@ -533,6 +538,109 @@ function blockedHardReply(res) {
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Cache-Control': 'no-store' });
   res.end(body);
 }
+/* ---------------- 系统级封禁（nftables 内核 drop） ----------------
+ * 应用层判定照旧；一旦决定封某个 IP，就同步写进内核集合，命中直接在 input 链丢包。
+ * 好处：不经过 Node、不占连接、不刷面板日志，扫得再快也进不来。
+ * 解封同步删；服务重启后用 db.blockIp 回灌（nft 表在重启后可能是空的）。
+ */
+function sysBanTtlH() {
+  const v = Number(db.sysBanTtl);
+  return (isFinite(v) && v >= 0) ? Math.round(v) : 720;
+}
+function sysBanAllowList() {
+  return Array.isArray(db.sysBanAllow) ? db.sysBanAllow : [];
+}
+/* 内网 / 回环 / 保留地址：永远不封（封了要么没意义，要么把自己人挡了） */
+function sysBanIsLocal(ip) {
+  const s = String(ip || '');
+  if (!s) return true;
+  if (s.indexOf(':') >= 0) {
+    const l = s.toLowerCase();
+    if (l === '::1' || l === '::') return true;
+    if (/^f[cd]/.test(l)) return true;        // fc00::/7 唯一本地
+    if (/^fe[89ab]/.test(l)) return true;     // fe80::/10 链路本地
+    if (/^ff/.test(l)) return true;           // 组播
+    return false;
+  }
+  const p = s.split('.').map(Number);
+  if (p.length !== 4 || p.some((n) => !isFinite(n) || n < 0 || n > 255)) return true;
+  const a = p[0], b = p[1];
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;   // CGNAT
+  if (a === 198 && (b === 18 || b === 19)) return true; // RFC2544 基准测试段
+  if (a === 192 && b === 0 && p[2] === 2) return true;  // 文档段
+  if (a === 198 && b === 51 && p[2] === 100) return true;
+  if (a === 203 && b === 0 && p[2] === 113) return true;
+  if (a >= 224) return true;                            // 组播 + 保留
+  return false;
+}
+let SYSBAN_SELF = null;
+function sysBanSelfIps() {
+  const out = [];
+  try {
+    const nis = os.networkInterfaces();
+    Object.keys(nis).forEach((k) => (nis[k] || []).forEach((n) => {
+      if (n && n.address) out.push(String(n.address).replace(/^::ffff:/, ''));
+    }));
+  } catch (e) {}
+  return out;
+}
+/* 该 IP 不该进内核的理由；空串 = 可以封 */
+function sysBanRefuse(ip) {
+  if (db.sysBanOn === false) return '开关没开';
+  if (sysBanIsLocal(ip)) return '内网/保留地址';
+  if (!SYSBAN_SELF) SYSBAN_SELF = sysBanSelfIps();
+  if (SYSBAN_SELF.indexOf(ip) >= 0) return '是服务器自己的地址';
+  if (sysBanAllowList().indexOf(ip) >= 0) return '在白名单里';
+  return '';
+}
+function sysBanAdd(ip, note) {
+  const v = String(ip || '').replace(/^::ffff:/, '');
+  if (!v) return '';
+  const why = sysBanRefuse(v);
+  if (why) { log('security', '系统级封禁跳过 ' + v + '：' + why); return ''; }
+  const ttlH = sysBanTtlH();
+  const ok = sysban.add(v, ttlH * 3600);
+  if (ok) {
+    log('security', '系统级封禁生效 ' + v + '（' + (ttlH > 0 ? ttlH + ' 小时' : '永久') + '）'
+      + (note ? '：' + String(note).slice(0, 40) : ''));
+  } else {
+    log('security', '系统级封禁失败 ' + v + '：' + sysban.err());
+  }
+  return ok ? v : '';
+}
+function sysBanDel(ip) {
+  const v = String(ip || '').replace(/^::ffff:/, '');
+  if (!v) return false;
+  const ok = sysban.del(v);
+  if (ok) log('security', '解除系统级封禁 ' + v);
+  return ok;
+}
+/* 启动对齐 / 开关打开后补灌：把 db.blockIp 里还在有效期内的 IP 写进内核 */
+function sysBanRestore() {
+  if (db.sysBanOn === false) return 0;
+  if (!sysban.available()) { log('security', '系统级封禁不可用：' + sysban.err()); return 0; }
+  sysban.init();
+  const ttlH = sysBanTtlH();
+  const now = Date.now();
+  let n = 0, expired = 0;
+  Object.keys(db.blockIp || {}).forEach((ip) => {
+    const e = db.blockIp[ip] || {};
+    if (sysBanRefuse(ip)) return;
+    let left = 0;
+    if (ttlH > 0) {
+      left = Math.round(ttlH * 3600 - (now - (e.at || now)) / 1000);
+      if (left <= 0) { expired++; return; }
+    }
+    if (sysban.add(ip, left)) n++;
+  });
+  if (n || expired) log('security', '系统级封禁恢复 ' + n + ' 条' + (expired ? '（' + expired + ' 条已过期）' : ''));
+  return n;
+}
+
 /* ---------------- 未授权超额自动封禁 ----------------
  * 未授权设备每成功拿到一次响应（2xx/3xx）就记一笔；累计到阈值（默认 1000）就自动拉黑。
  * 被门禁挡掉的、被限流挡掉的都不算成功，已授权设备完全不参与计数。
@@ -551,6 +659,7 @@ function autoBlkPutIp(raw, note) {
     at: (old && old.at) || Date.now(), hits: (old && old.hits) || 0,
     lastAt: (old && old.lastAt) || 0, note, auto: true,
   };
+  sysBanAdd(ip, note);
   return ip;
 }
 function autoBlkPutDev(type, raw, note) {
@@ -2403,6 +2512,7 @@ async function handlePanel(req, res, url) {
     return json(res, 200, {
       ok: true, ips, devs,
       auto: { on: db.autoBlkOn !== false, num: autoBlkTh(), ip: db.autoBlkIp !== false },
+      sys: Object.assign({ on: db.sysBanOn !== false, ttl: sysBanTtlH(), allow: sysBanAllowList() }, sysban.status()),
       autoPending: db.devices.filter((d) => !d.orphan && d.status !== 'ok' && (d.okReq || 0) > 0).length,
     });
   }
@@ -2414,11 +2524,24 @@ async function handlePanel(req, res, url) {
       const v = Number(b.num);
       if (isFinite(v)) db.autoBlkNum = Math.min(1000000, Math.max(10, Math.round(v)));
     }
+    if (b && typeof b.sysOn === 'boolean' && b.sysOn !== (db.sysBanOn !== false)) {
+      db.sysBanOn = b.sysOn;
+      if (b.sysOn) { sysban.init(); sysBanRestore(); }
+      else { sysban.clear(); }
+      log('security', '系统级封禁：' + (b.sysOn ? '开' : '关（内核集合已清空）'));
+    }
+    if (b && b.sysTtl !== undefined && b.sysTtl !== '' && b.sysTtl !== null) {
+      const v = Number(b.sysTtl);
+      if (isFinite(v)) db.sysBanTtl = Math.min(87600, Math.max(0, Math.round(v)));
+    }
     normalizeSecurity();
     log('security', '未授权自动封禁：' + (db.autoBlkOn !== false ? '开' : '关')
       + ' · 阈值 ' + autoBlkTh() + ' 次 · ' + (db.autoBlkIp !== false ? '连 IP 一起封' : '只封设备'));
     saveDb();
-    return json(res, 200, { ok: true, on: db.autoBlkOn !== false, num: autoBlkTh(), ip: db.autoBlkIp !== false });
+    return json(res, 200, {
+      ok: true, on: db.autoBlkOn !== false, num: autoBlkTh(), ip: db.autoBlkIp !== false,
+      sys: Object.assign({ on: db.sysBanOn !== false, ttl: sysBanTtlH() }, sysban.status()),
+    });
   }
   if (p === '/panel-api/blocks/add') {
     const b = await readBody(req).catch(() => ({}));
@@ -2434,6 +2557,7 @@ async function handlePanel(req, res, url) {
         at: (old && old.at) || now, hits: (old && old.hits) || 0,
         lastAt: (old && old.lastAt) || 0, note: note || (old && old.note) || '',
       };
+      sysBanAdd(ip, note || (old && old.note) || '');
       out.ip++;
       return true;
     };
@@ -2489,6 +2613,7 @@ async function handlePanel(req, res, url) {
       if (k.indexOf('ip|') === 0) {
         const ip = k.slice(3);
         if (db.blockIp && db.blockIp[ip]) { delete db.blockIp[ip]; n++; }
+        sysBanDel(ip);
       } else if (db.blockDev && db.blockDev[k]) { delete db.blockDev[k]; n++; }
     }
     if (b.kind === 'device' && b.id) {
@@ -2533,7 +2658,14 @@ async function handlePanel(req, res, url) {
       if (!d) return json(res, 200, { ok: false, msg: '设备不存在' });
       d.status = act === 'approve' ? 'ok' : 'deny';
       d.actAt = Date.now();
-      if (act === 'approve') { d.okReq = 0; delete d.autoBlk; }   // 放行后不再按未授权计数
+      if (act === 'approve') {
+        d.okReq = 0; delete d.autoBlk;                            // 放行后不再按未授权计数
+        // 它占用的 IP 如果被自动封在内核里，一起解开，免得放行了还连不上
+        [d.ip].concat(d.ips || []).filter(Boolean).forEach((v) => {
+          const ip = String(v).replace(/^::ffff:/, '');
+          if (db.blockIp && db.blockIp[ip] && db.blockIp[ip].auto) { delete db.blockIp[ip]; sysBanDel(ip); }
+        });
+      }
       log('device', (act === 'approve' ? '放行' : '拒绝') + '设备 ' + d.name + ' (' + d.ip + ')');
     }
     saveDb();
@@ -2710,3 +2842,4 @@ for (const p of listenPorts) {
   s.listen(p, BIND, () => console.log('[bili-relay] listening on ' + BIND + ':' + p + (PORT_UPSTREAM[p] ? ' -> ' + UPSTREAM[PORT_UPSTREAM[p]] : ' (按 Host 分流)')));
 }
 scheduleChecks();
+try { sysBanRestore(); } catch (e) { console.error('[bili-relay] sysban restore fail: ' + e.message); }
