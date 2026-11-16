@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const os = require('os');
 const sysban = require('./sysban');
+const { createSystemMetricsSampler } = require('./system-metrics');
 const { buildPublicStatus } = require('./status-metrics');
 const { buildSmsSendPayload, buildSmsLoginPayload, collectCookieMap } = require('./sms-login');
 const {
@@ -33,6 +34,8 @@ const DATA_FILE = path.join(ROOT, 'data.json');
 const PUBLIC = path.join(ROOT, 'public');
 const PORT = parseInt(process.env.PORT || '8601', 10);
 const BIND = process.env.BIND || '0.0.0.0';
+const SYSTEM_METRICS = createSystemMetricsSampler();
+SYSTEM_METRICS.sample();
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const APPKEY = '4409e2ce8ffd12b8';
@@ -2045,7 +2048,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascri
 function handleStatus(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { ok: false, msg: 'method not allowed' });
   if (url.pathname === '/status-api') {
-    const body = Buffer.from(JSON.stringify(buildPublicStatus(db, metStats(), os.uptime())));
+    const body = Buffer.from(JSON.stringify(buildPublicStatus(db, metStats(), os.uptime(), SYSTEM_METRICS.sample())));
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Length': body.length,

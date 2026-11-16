@@ -79,9 +79,18 @@ function countBlocked(state) {
   return { blocked, auto, manual, ips, keys: Object.keys(blk).length };
 }
 
-function buildPublicStatus(db, metrics, systemUptimeSec) {
+function buildPublicStatus(db, metrics, systemUptimeSec, systemMetrics) {
   const state = db || {};
   const met = metrics || {};
+  const sys = systemMetrics || {};
+  const system = {
+    cpuPercent: Math.min(100, Math.max(0, finiteNumber(sys.cpuPercent))),
+    memoryPercent: Math.min(100, Math.max(0, finiteNumber(sys.memoryPercent))),
+    memoryUsedBytes: Math.max(0, finiteNumber(sys.memoryUsedBytes)),
+    memoryTotalBytes: Math.max(0, finiteNumber(sys.memoryTotalBytes)),
+    rxBps: Math.max(0, finiteNumber(sys.rxBps)),
+    txBps: Math.max(0, finiteNumber(sys.txBps)),
+  };
   const stats = state.stats && typeof state.stats === 'object' ? state.stats : {};
   const days = Object.values(stats);
   const totalRequests = days.reduce((sum, row) => sum + Math.max(0, finiteNumber(row && row.req)), 0);
@@ -105,6 +114,7 @@ function buildPublicStatus(db, metrics, systemUptimeSec) {
     upstreamP95Ms: Math.max(0, finiteNumber(met.p95Ms)),
     processUptimeSec: Math.max(0, Math.floor(finiteNumber(met.uptime))),
     systemUptimeSec: Math.max(0, Math.floor(finiteNumber(systemUptimeSec))),
+    system,
     lastSuccessAt: Math.max(0, finiteNumber(state.lastOk)),
     parseStatus: account.status,
     account,

@@ -36,14 +36,22 @@ h1{margin:0;font-size:18px;font-weight:600;letter-spacing:-.3px}
 .alert{display:none;margin-top:7px;color:var(--red);font-size:11px}.alert.show{display:block}
 .row{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .row .meta{margin:0;text-align:right}
+.resource-card{grid-column:span 2;padding:0;overflow:hidden}
+.resource-title{padding:13px 15px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}
+.resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.resource{min-width:0;padding:14px 15px}
+.resource:nth-child(n+2){border-left:1px solid var(--line)}
+.resource .value{font-size:21px;margin-top:7px}
+.resource .meta{margin-top:5px}
 footer{display:flex;justify-content:space-between;gap:12px;margin-top:18px;padding-top:14px;border-top:1px solid #1b1d21;color:#5f646d;font-size:11px}
-@media(min-width:780px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:780px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.resources{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:640px){
   .wrap{width:calc(100% - 22px);padding:24px 0}
   header{margin-bottom:18px}.mark{width:33px;height:33px;border-radius:9px}h1{font-size:16px}.desc{font-size:11px}
   .state{padding:6px 9px;font-size:11px}.grid{gap:8px}.card{padding:14px;border-radius:10px}
   .value{font-size:23px}.meta{font-size:10.5px}.details{gap:8px;margin-top:8px}
   .account{grid-template-columns:minmax(92px,.65fr) minmax(0,1.35fr);gap:10px}.account .value{font-size:18px}.acc-right{padding-left:10px}.acc-line{font-size:10.5px}
+  .resource:nth-child(3){border-left:0}.resource:nth-child(n+3){border-top:1px solid var(--line)}.resource .value{font-size:18px}
   footer{font-size:10px;flex-wrap:wrap}
 }
 </style>
@@ -69,6 +77,15 @@ footer{display:flex;justify-content:space-between;gap:12px;margin-top:18px;paddi
     </article>
     <article class="card"><div class="label">上游延迟</div><div class="row"><div class="value"><span id="latency">--</span><span class="unit">ms</span></div><div class="meta" id="p95">P95 -- ms</div></div></article>
     <article class="card"><div class="label">连续运行</div><div class="value" id="uptime">--</div><div class="meta" id="sysup">服务器运行 --</div></article>
+    <article class="card resource-card">
+      <div class="resource-title">服务器资源</div>
+      <div class="resources">
+        <div class="resource"><div class="label">CPU</div><div class="value"><span id="cpu">--</span><span class="unit">%</span></div><div class="meta">实时占用</div></div>
+        <div class="resource"><div class="label">内存</div><div class="value"><span id="memory">--</span><span class="unit">%</span></div><div class="meta" id="memorymeta">-- / --</div></div>
+        <div class="resource"><div class="label">下行</div><div class="value" id="download">--</div><div class="meta">实时接收</div></div>
+        <div class="resource"><div class="label">上行</div><div class="value" id="upload">--</div><div class="meta">实时发送</div></div>
+      </div>
+    </article>
   </section>
 
   <footer><span>每 30 秒刷新</span><span id="updated">最后更新 --</span></footer>
@@ -80,6 +97,7 @@ footer{display:flex;justify-content:space-between;gap:12px;margin-top:18px;paddi
   function duration(sec){sec=Math.max(0,Math.floor(Number(sec)||0));var d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);if(d)return d+'天 '+h+'小时';if(h)return h+'小时 '+m+'分';return m+'分钟'}
   function time(ts){try{return new Date(ts).toLocaleTimeString('zh-CN',{hour12:false})}catch(e){return '--'}}
   function date(ts){try{return new Date(ts).toLocaleDateString('zh-CN')}catch(e){return '--'}}
+  function bytes(v,rate){var n=Math.max(0,Number(v)||0),u=['B','KB','MB','GB','TB'],i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return (n>=100||i===0?Math.round(n):n.toFixed(1))+' '+u[i]+(rate?'/s':'')}
   function setState(type,text){$('state').className='state'+(type?' '+type:'');$('state').textContent=text}
   function render(d){
     var a=d.account||{},s=a.status||'ok';
@@ -89,6 +107,11 @@ footer{display:flex;justify-content:space-between;gap:12px;margin-top:18px;paddi
     $('blocknote').textContent='自动 '+num(d.blockedAuto)+' · IP '+num(d.blockedIps);
     $('latency').textContent=num(d.upstreamLatencyMs);$('p95').textContent='P95 '+num(d.upstreamP95Ms)+' ms';
     $('uptime').textContent=duration(d.processUptimeSec);$('sysup').textContent='服务器 '+duration(d.systemUptimeSec);
+    var sys=d.system||{};
+    $('cpu').textContent=(Number(sys.cpuPercent)||0).toFixed(1);
+    $('memory').textContent=(Number(sys.memoryPercent)||0).toFixed(1);
+    $('memorymeta').textContent=bytes(sys.memoryUsedBytes,false)+' / '+bytes(sys.memoryTotalBytes,false);
+    $('download').textContent=bytes(sys.rxBps,true);$('upload').textContent=bytes(sys.txBps,true);
     $('accstate').textContent=s==='error'?'异常':(s==='warn'?'注意':'正常');
     $('accstate').style.color=s==='error'?'var(--red)':(s==='warn'?'var(--amber)':'var(--green)');
     $('accsub').textContent=a.total?'有效 '+num(a.valid)+' / '+num(a.total)+(a.lastCheckAt?' · '+time(a.lastCheckAt):''):'账号池为空';

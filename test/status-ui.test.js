@@ -12,8 +12,9 @@ test('status page uses the self-contained minimal template', () => {
   assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:\/\//i);
   assert.match(html, /@media\s*\(max-width:\s*640px\)/);
   assert.match(html, /\.stats\s*\{grid-template-columns:repeat\(2,/);
+  assert.match(html, /\.resources\s*\{[^}]*grid-template-columns:repeat\(2,/);
   assert.doesNotMatch(html, /@media\s*\(max-width:[^}]+grid-template-columns:\s*1fr/);
-  for (const id of ['state','total','today','success','devices','blocked','blocknote','latency','p95','uptime','sysup','accstate','accsub','accvip','updated']) {
+  for (const id of ['state','total','today','success','devices','blocked','blocknote','latency','p95','uptime','sysup','accstate','accsub','accvip','cpu','memory','memorymeta','download','upload','updated']) {
     assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
   }
   assert.match(html, /fetch\(['"]\/status-api/);
