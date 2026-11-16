@@ -10,7 +10,7 @@ test('builds a privacy-safe public status summary', () => {
     accounts: [{ name: 'private', cookie: 'SESSDATA=secret', valid: true }],
     lastOk: 12345,
   };
-  const system = { cpuPercent: 12.5, memoryPercent: 62.5, memoryUsedBytes: 625, memoryTotalBytes: 1000, rxBps: 2048, txBps: 1024 };
+  const system = { cpuPercent: 12.5, memoryPercent: 62.5, memoryUsedBytes: 625, memoryTotalBytes: 1000, rxBps: 2048, txBps: 1024, rxTotalBytes: 987654, txTotalBytes: 123456 };
   const got = buildPublicStatus(db, { avgMs: 88, p95Ms: 130, dayOk: 7, dayFail: 1, uptime: 99 }, 110, system);
   assert.deepEqual(got, {
     ok: true,

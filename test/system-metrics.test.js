@@ -23,6 +23,8 @@ test('samples CPU, memory and aggregate network rates from deltas', () => {
     memoryTotalBytes: 1000,
     rxBps: 0,
     txBps: 0,
+    rxTotalBytes: 1000,
+    txTotalBytes: 2000,
   });
 
   now = 3000;
@@ -36,6 +38,8 @@ test('samples CPU, memory and aggregate network rates from deltas', () => {
     memoryTotalBytes: 1000,
     rxBps: 2000,
     txBps: 3000,
+    rxTotalBytes: 5000,
+    txTotalBytes: 8000,
   });
 });
 
@@ -54,5 +58,7 @@ test('clamps resets and invalid system readings to safe public values', () => {
   assert.equal(got.memoryUsedBytes, 0);
   assert.equal(got.rxBps, 0);
   assert.equal(got.txBps, 0);
-  assert.deepEqual(Object.keys(got).sort(), ['cpuPercent','memoryPercent','memoryTotalBytes','memoryUsedBytes','rxBps','txBps'].sort());
+  assert.equal(got.rxTotalBytes >= 0, true);
+  assert.equal(got.txTotalBytes >= 0, true);
+  assert.deepEqual(Object.keys(got).sort(), ['cpuPercent','memoryPercent','memoryTotalBytes','memoryUsedBytes','rxBps','txBps','rxTotalBytes','txTotalBytes'].sort());
 });

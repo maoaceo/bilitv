@@ -83,6 +83,8 @@ function createSystemMetricsSampler(deps) {
       memoryTotalBytes: Math.round(total),
       rxBps: Math.round(Math.max(0, rxBps)),
       txBps: Math.round(Math.max(0, txBps)),
+      rxTotalBytes: Math.round(Math.max(0, finite(network.rx))),
+      txTotalBytes: Math.round(Math.max(0, finite(network.tx))),
     };
   }
   return { sample };

@@ -90,6 +90,8 @@ function buildPublicStatus(db, metrics, systemUptimeSec, systemMetrics) {
     memoryTotalBytes: Math.max(0, finiteNumber(sys.memoryTotalBytes)),
     rxBps: Math.max(0, finiteNumber(sys.rxBps)),
     txBps: Math.max(0, finiteNumber(sys.txBps)),
+    rxTotalBytes: Math.max(0, finiteNumber(sys.rxTotalBytes)),
+    txTotalBytes: Math.max(0, finiteNumber(sys.txTotalBytes)),
   };
   const stats = state.stats && typeof state.stats === 'object' ? state.stats : {};
   const days = Object.values(stats);
