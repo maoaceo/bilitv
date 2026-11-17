@@ -1679,19 +1679,45 @@ async function handlePlayurl(req, res, ctx) {
   let last = null;
   let usedQn = targetQn;
   let lastErr = '';
+  let lastLogErr = '';
+  // Only the account selected for this request; never infer from the rotating pool.
+  const acc = mode === 'off' ? null : ctx.acc;
+  const uid = acc && (acc.mid || acc.dedeUserId);
+  const accountTag = 'request=' + crypto.randomBytes(6).toString('hex') + ' account=' + (acc && /^[a-f0-9]{12}$/i.test(String(acc.id)) ? acc.id : 'none')
+    + ' uid=' + (/^[1-9][0-9]{0,15}$/.test(String(uid)) && Number.isSafeInteger(Number(uid)) ? uid : 'unknown');
   try {
     for (const qn of tries) {
       let u = qn ? withQn(fwdUrl, qn) : fwdUrl;
       u = resignPath(u);
       const b = qn ? withQnBody(bodyBuf, qn) : bodyBuf;
+      let logQn = qn === null ? 'auto' : qn;
+      if (qn === null) {
+        try {
+          const p = new URL('http://relay' + u).searchParams;
+          const form = new URLSearchParams(b ? b.toString('utf8') : '');
+          const requested = p.get('qn') || p.get('quality') || form.get('qn') || form.get('quality');
+          if (/^[0-9]{1,4}$/.test(requested)) logQn = requested;
+        } catch (_) { /* Logging must not affect forwarding. */ }
+      }
       const opt = { host: target, port: UPSTREAM_PORT, path: u, method: req.method, headers: upH, servername: target, rejectUnauthorized: false, agent, timeout: 20000 };
       let r = null;
-      try { r = await upstreamBuffered(opt, b); } catch (e) { lastErr = safeProxyError(e, proxyUrl); continue; }
+      try { r = await upstreamBuffered(opt, b); } catch (e) {
+        lastErr = safeProxyError(e, proxyUrl);
+        // Do not echo exception messages/codes: they may contain URLs or credentials.
+        lastLogErr = 'network_error';
+        log('quality', '取流失败：' + accountTag + ' qn=' + logQn + ' ' + lastLogErr);
+        continue;
+      }
       last = r; usedQn = qn;
       metLat(r.ms);
       metResult(r.status >= 200 && r.status < 300);
       if (playurlLooksOk(r)) break;
-      try { const j = JSON.parse(r.body.toString('utf8')); lastErr = 'code=' + j.code + ' ' + (j.message || ''); } catch (e) { lastErr = 'HTTP ' + r.status; }
+      try {
+        const j = JSON.parse(r.body.toString('utf8'));
+        lastErr = 'code=' + j.code + ' ' + (j.message || '');
+        lastLogErr = Number.isSafeInteger(j.code) ? 'code=' + j.code : 'invalid_response';
+      } catch (e) { lastErr = 'HTTP ' + r.status; lastLogErr = 'invalid_response'; }
+      log('quality', '取流失败：' + accountTag + ' qn=' + logQn + ' HTTP=' + r.status + ' ' + lastLogErr);
     }
 
     if (!last) {
@@ -1726,7 +1752,7 @@ async function handlePlayurl(req, res, ctx) {
       MET.degradeAt = Date.now();
       if (!MET.lastDegradeLog || Date.now() - MET.lastDegradeLog > 60000) {
         MET.lastDegradeLog = Date.now();
-        log('quality', '取流降档：' + targetQn + ' → ' + usedQn + ' (' + (lastErr || '上游无该清晰度') + ')');
+        log('quality', '取流降档：' + targetQn + ' → ' + usedQn + ' ' + accountTag + ' (' + (lastLogErr || '上游无该清晰度') + ')');
       }
     }
     res.writeHead(last.status, hh);
