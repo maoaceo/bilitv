@@ -13,7 +13,80 @@
 - 私有 GitHub 仓库需要先登录：`gh auth login`，再执行 `gh repo clone maoaceo/bilitv`。
 - 检查：`docker version`、`docker compose version`。不能用旧版 `docker-compose` 命令代替而不检查兼容性。
 
-## 2. 首次发布镜像（维护者）
+## 2. 构建与发布镜像（维护者）
+
+有两种方式：在自己的构建机执行下面的命令，或使用后面的 GitHub Actions。**构建发生在维护者的机器/CI，业务部署机仍从 Docker Hub 在线拉取**，不需要制作离线包。
+
+### 方式 A：从源码手动构建
+
+以下命令用于 Linux amd64 构建机。新机器先安装 GitHub CLI、Docker Engine 和 Compose V2，然后确认 Docker daemon 正常。
+
+```bash
+# 私有仓库先交互登录，不要把令牌写进命令或仓库
+gh auth login
+gh repo clone maoaceo/bilitv
+cd bilitv
+
+# 已有仓库则进入该目录后执行，不要重复 clone
+# 工作区有本地修改时先保留并处理，不要强制覆盖
+git pull --ff-only
+
+docker version
+docker compose version
+
+# 在仓库根目录执行，末尾的点不能省略
+export BILITV_TAG=v2.0.0
+docker build --pull -t lusean23/bilitv:$BILITV_TAG .
+docker image inspect lusean23/bilitv:$BILITV_TAG --format '{{.Id}} {{.Architecture}}'
+```
+
+版本号只是示例，后续更新换成新的固定版本。Dockerfile 使用 Node.js 22 Debian 多阶段构建，自动编译/安装 `better-sqlite3` 所需依赖；不要把 Windows/macOS 的 `node_modules` 复制进镜像。
+
+### 本地隔离测试（不碰生产数据）
+
+以下容器仅用于测试，使用独立临时数据卷和回环测试端口 `18601`。若名称已被占用，请先检查，不要删除别人的容器。
+
+```bash
+docker run -d --name bilitv-build-check \
+  --mount type=volume,source=bilitv-build-check-data,target=/data \
+  -p 127.0.0.1:18601:8601 \
+  lusean23/bilitv:$BILITV_TAG
+
+# 启动后等待健康检查变为 healthy，再继续发布
+docker inspect bilitv-build-check --format '{{.State.Health.Status}}'
+curl --fail http://127.0.0.1:18601/status-api
+docker exec bilitv-build-check node -e "const db=require('better-sqlite3')('/data/data.sqlite3');console.log(db.pragma('integrity_check'));db.close()"
+```
+
+若不是 `healthy`，先看 `docker logs --tail=50 bilitv-build-check`；日志可能包含初始管理信息，不要直接公开粘贴。检查后只清理这两个测试资源：
+
+```bash
+docker rm -f bilitv-build-check
+docker volume rm bilitv-build-check-data
+```
+
+### 推送并从 Docker Hub 回拉验证
+
+先在 Docker Hub 创建 `lusean23/bilitv`，用有目标仓库写权限的账号登录。公开镜像会暴露其中的源代码；需保密时创建私有镜像仓库。
+
+```bash
+docker login --username lusean23
+# 在交互提示里输入 Docker Hub 访问令牌，不要把令牌写在命令参数中
+
+docker tag lusean23/bilitv:$BILITV_TAG lusean23/bilitv:latest
+docker push lusean23/bilitv:$BILITV_TAG
+docker push lusean23/bilitv:latest
+
+# 必须在没有容器依赖这两个标签的构建机上操作；不使用 -f
+# 删除本地标签后回拉，避免把本地旧缓存误认为发布成功
+docker image rm lusean23/bilitv:$BILITV_TAG lusean23/bilitv:latest
+docker pull lusean23/bilitv:$BILITV_TAG
+docker image inspect lusean23/bilitv:$BILITV_TAG --format '{{json .RepoDigests}}'
+```
+
+回拉后可再次执行上面的隔离测试，确认远端镜像同样健康，再到业务机器按第 3 节部署。`docker build` 只生成本地镜像，`docker push` 才会更新 Docker Hub；已有业务容器还需要 `docker compose pull` 和 `docker compose up -d` 才会切换。
+
+### 方式 B：GitHub Actions 自动构建并发布
 
 1. 在 Docker Hub 创建 `lusean23/bilitv` 仓库。注意：若设为公开，镜像中的程序代码也可被任何人获取，即使 GitHub 仓库私有；需要保密就选私有。
 2. 在 GitHub 仓库 Settings → Secrets and variables → Actions 添加：
