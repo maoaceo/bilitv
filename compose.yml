@@ -1,6 +1,10 @@
 services:
   bilitv:
-    image: lusean23/bilitv:${BILITV_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: bilitv-local:${BILITV_TAG:-latest}
+    pull_policy: never
     init: true
     restart: unless-stopped
     environment:

@@ -24,7 +24,13 @@
 
 ## Docker 部署
 
-已提供 [Dockerfile](Dockerfile)、[Compose 配置](compose.yml) 和 [中文 Docker 部署教程](docs/docker.md)。使用 Docker Hub 在线镜像；首次使用须先按教程发布镜像，提交文件并不代表镜像已经上线。默认仅发布宿主机回环端口，持久化 SQLite、日志和初始密码，不改变现有原生部署。
+已提供 [Dockerfile](Dockerfile)、[Compose 配置](compose.yml) 和 [中文 Docker 部署教程](docs/docker.md)。使用者直接克隆公开源码，在自己的服务器本地构建，无需登录 GitHub 或发布 Docker Hub 业务镜像。默认仅发布宿主机回环端口，持久化 SQLite、日志和初始密码，不改变现有原生部署。
+
+```bash
+git clone https://github.com/maoaceo/bilitv.git
+cd bilitv
+docker compose up -d --build
+```
 
 ## 快速开始
 
