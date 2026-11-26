@@ -10,7 +10,7 @@
 
 - Linux amd64 服务器，已安装 Docker Engine 和 Compose V2；本工作流默认只构建 amd64。
 - 同一台宿主机安装 Nginx，准备域名和覆盖所有域名的有效 TLS 证书。
-- 私有 GitHub 仓库需要先登录：`gh auth login`，再执行 `gh repo clone maoaceo/bilitv`。
+- GitHub 仓库已公开，直接执行 `git clone https://github.com/maoaceo/bilitv.git`，无需登录。
 - 检查：`docker version`、`docker compose version`。不能用旧版 `docker-compose` 命令代替而不检查兼容性。
 
 ## 2. 构建与发布镜像（维护者）
@@ -19,12 +19,11 @@
 
 ### 方式 A：从源码手动构建
 
-以下命令用于 Linux amd64 构建机。新机器先安装 GitHub CLI、Docker Engine 和 Compose V2，然后确认 Docker daemon 正常。
+以下命令用于 Linux amd64 构建机。新机器先安装 Git、Docker Engine 和 Compose V2，然后确认 Docker daemon 正常。
 
 ```bash
-# 私有仓库先交互登录，不要把令牌写进命令或仓库
-gh auth login
-gh repo clone maoaceo/bilitv
+# 公开仓库直接克隆，无需 GitHub 登录
+git clone https://github.com/maoaceo/bilitv.git
 cd bilitv
 
 # 已有仓库则进入该目录后执行，不要重复 clone
@@ -88,7 +87,7 @@ docker image inspect lusean23/bilitv:$BILITV_TAG --format '{{json .RepoDigests}}
 
 ### 方式 B：GitHub Actions 自动构建并发布
 
-1. 在 Docker Hub 创建 `lusean23/bilitv` 仓库。注意：若设为公开，镜像中的程序代码也可被任何人获取，即使 GitHub 仓库私有；需要保密就选私有。
+1. 在 Docker Hub 创建 `lusean23/bilitv` 仓库。GitHub 源码已公开；镜像可按需要设置公开或私有。无论哪种方式，都不要将生产数据、Cookie、密码或私钥打入镜像。
 2. 在 GitHub 仓库 Settings → Secrets and variables → Actions 添加：
    - `DOCKERHUB_USERNAME`：有该仓库写权限的 Docker Hub 用户名。
    - `DOCKERHUB_TOKEN`：对应 Docker Hub 访问令牌，至少有目标仓库读写权限。不要写进 YAML 或提交 Git。
