@@ -1,153 +1,70 @@
 <!DOCTYPE html>
+
 <html lang="zh-CN">
 <head>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23fb7299%22%2F%3E%3Cpath%20d%3D%22m23%2012%209%209%209-9%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2221%22%20width%3D%2242%22%20height%3D%2231%22%20rx%3D%228%22%20fill%3D%22white%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%2226%22%20width%3D%2232%22%20height%3D%2221%22%20rx%3D%225%22%20fill%3D%22%23fb7299%22%2F%3E%3Cpath%20d%3D%22m24%2032-3%204m19-4%203%204%22%20stroke%3D%22white%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M28%2040q4%204%208%200%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>设备授权</title>
+<link href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23fb7299%22%2F%3E%3Cpath%20d%3D%22m23%2012%209%209%209-9%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2221%22%20width%3D%2242%22%20height%3D%2231%22%20rx%3D%228%22%20fill%3D%22white%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%2226%22%20width%3D%2232%22%20height%3D%2221%22%20rx%3D%225%22%20fill%3D%22%23fb7299%22%2F%3E%3Cpath%20d%3D%22m24%2032-3%204m19-4%203%204%22%20stroke%3D%22white%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M28%2040q4%204%208%200%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E" rel="icon" type="image/svg+xml"/>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>设备授权 · BiliTV</title>
 <style>
-  :root{--bg:#0b0f17;--card:#121826;--line:#1e2637;--txt:#e6edf7;--dim:#8592a8;--acc:#3b82f6;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{min-height:100%}
-  body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#152036 0%,var(--bg) 60%),var(--bg);color:var(--txt);
-       font:16px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
-  .wrap{width:100%;max-width:660px}
-  header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
-  .logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#4f7cff,#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;flex:none}
-  h1{font-size:21px;margin:0;letter-spacing:.5px}
-  .sub{color:var(--dim);font-size:14px;margin-top:2px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 22px}
-  .state{display:flex;align-items:center;gap:16px}
-  .badge{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none;background:#1b2231}
-  .badge.ok{background:rgba(34,197,94,.14);color:#5ee08b}
-  .badge.warn{background:rgba(245,158,11,.14);color:#ffc861}
-  .badge.bad{background:rgba(239,68,68,.14);color:#ff8f8f}
-  .stateTitle{font-size:20px;font-weight:600}
-  .stateDesc{color:var(--dim);font-size:14px;margin-top:4px}
-  .dev{display:none;margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
-  .dev.show{display:block}
-  .row{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:4px 0}
-  .row span{color:var(--dim)}
-  .row b{font-weight:500;text-align:right;word-break:break-all}
-  .selfBox{display:none;margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
-  .selfBox.show{display:block}
-  .selfBox label{display:block;color:var(--dim);font-size:14px;margin-bottom:10px}
-  input{width:100%;background:#0c111b;border:1px solid var(--line);color:var(--txt);
-        padding:13px 16px;border-radius:10px;font-size:22px;letter-spacing:9px;text-align:center;outline:none;font-family:inherit}
-  input::placeholder{letter-spacing:2px;font-size:16px;color:#4a566b}
-  input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(59,130,246,.15)}
-  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-  .pad button{cursor:pointer;border:1px solid var(--line);background:#182136;color:var(--txt);
-         padding:14px 0;border-radius:10px;font-size:20px;font-family:inherit;transition:.12s;font-weight:500}
-  .pad button:hover{border-color:#2b3a58;background:#1d2841}
-  .pad button:focus{outline:none;border-color:var(--acc);background:#1e2c4a;box-shadow:0 0 0 3px rgba(59,130,246,.3)}
-  .pad button.fn{color:var(--dim);font-size:17px}
-  .pad button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-  .pad button.primary:focus{background:#2f6fe0;box-shadow:0 0 0 3px rgba(59,130,246,.45)}
-  .pad button.primary:disabled{opacity:.55;cursor:default}
-  .tip{color:var(--dim);font-size:13px;margin-top:12px;line-height:1.7}
-  .backBtn{display:none;margin-top:16px;text-align:center;text-decoration:none;background:#16a34a;border:1px solid #16a34a;
-        color:#fff;padding:14px;border-radius:10px;font-size:16px;font-weight:600}
-  .backBtn.show{display:block}
-  .backBtn:focus{outline:none;box-shadow:0 0 0 3px rgba(34,197,94,.4)}
-  .msg{margin-top:14px;font-size:14px;border-radius:10px;padding:0;transition:.2s}
-  .msg.show{padding:11px 14px}
-  .msg.err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.28);color:#ff9d9d}
-  .msg.ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.28);color:#7bd88f}
-  .msg.info{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.25);color:#9dbcf7}
-  .foot{display:flex;align-items:center;justify-content:space-between;margin-top:14px;color:#5a677d;font-size:12px}
-  .foot button{cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--dim);
-        padding:7px 13px;border-radius:8px;font-size:13px;font-family:inherit}
-  .foot button:focus{outline:none;border-color:var(--acc);color:var(--txt)}
-  @media (max-width:520px){
-    body{padding:14px}
-    .card{padding:18px 14px}
-    h1{font-size:19px}
-    input{font-size:19px;letter-spacing:6px}
-    .pad button{padding:12px 0;font-size:18px}
-  }
-  @media (min-width:1280px){
-    .qgroup{padding:16px 20px}
-    .qgroup .lbl{font-size:16px}
-    .qgroup .val{font-size:19px}
-    .wrap{max-width:740px}
-    body{font-size:17px}
-    h1{font-size:25px}
-    .stateTitle{font-size:23px}
-    input{font-size:26px;padding:16px}
-    .pad button{font-size:23px;padding:15px 0}
-  }
-
-  .qgroup{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
-        margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 16px}
-  .qgroup .lbl{color:var(--dim);font-size:14px}
-  .qgroup .val{font-weight:600;letter-spacing:.6px;color:#9dbcf7;font-size:16px}
-  .qgroup .val:focus{outline:none;box-shadow:0 0 0 3px rgba(59,130,246,.3);border-radius:6px}
+:root{color-scheme:dark;--bg:#101116;--card:#181a22;--line:#2b2e3b;--txt:#e4e6ef;--dim:#9ba2b4;--acc:#cb83a7;--ok:#71cda0;--warn:#e5bd76;--bad:#ef94a5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{min-height:100%;margin:0}body{background:var(--bg);color:var(--txt);font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:0 24px 30px}.wrap{max-width:980px;margin:0 auto}header{display:flex;align-items:center;gap:12px;padding:22px 0;border-bottom:1px solid var(--line)}.logo{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid #cb83a747;border-radius:10px;background:#cb83a715;color:#efb7d2;font-size:19px;font-weight:650}h1{font-size:16px;letter-spacing:.2px;margin:0;font-weight:600}.sub{font-size:12px;color:var(--dim);margin-top:2px}.intro{margin:38px auto 24px;max-width:620px}.eyebrow{color:var(--acc);font-size:11px;letter-spacing:1.8px}.intro h2{font-size:28px;line-height:1.4;font-weight:560;margin:8px 0}.intro p{margin:0;color:var(--dim);font-size:13px}.card{max-width:620px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px}.state{display:flex;align-items:center;gap:14px}.state>div:last-child{min-width:0}.badge{display:flex;align-items:center;justify-content:center;width:46px;height:46px;flex:none;border-radius:12px;background:#252833;color:var(--dim);font-size:23px}.badge.ok{background:#71cda014;color:var(--ok)}.badge.warn{background:#e5bd7614;color:var(--warn)}.badge.bad{background:#ef94a514;color:var(--bad)}.stateTitle{font-size:18px;font-weight:570;overflow-wrap:anywhere}.stateDesc{font-size:13px;color:var(--dim);margin-top:4px;overflow-wrap:anywhere}.dev,.selfBox{display:none;margin-top:24px;border-top:1px solid var(--line);padding-top:20px}.dev.show,.selfBox.show{display:block}.section-label{font-size:11px;color:var(--dim);letter-spacing:1px;margin-bottom:10px}.row{display:flex;justify-content:space-between;gap:18px;font-size:13px;padding:7px 0}.row span{color:var(--dim);flex:none}.row b{font-weight:450;text-align:right;word-break:break-all;min-width:0}.selfBox label{display:block;font-size:13px;color:var(--txt);margin-bottom:10px}input{width:100%;min-height:54px;background:#101116;border:1px solid #383c4b;border-radius:8px;color:var(--txt);font:24px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:10px;padding:12px 12px 12px 22px;text-align:center;outline:none}input::placeholder{font:14px/1.4 inherit;letter-spacing:2px;color:#838b9f}input:focus{border-color:var(--acc);box-shadow:0 0 0 3px #cb83a71a}.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}button{font-family:inherit;cursor:pointer;transition:background .12s,border-color .12s}.pad button{min-height:48px;padding:8px;border-radius:8px;border:1px solid #333644;background:#20222d;color:var(--txt);font-size:18px}.pad button:hover{background:#2a2d3a;border-color:#50566b}.pad button.fn{font-size:13px;color:var(--dim)}.pad button.primary{background:#b9779a;border-color:#b9779a;color:#fff;font-size:14px;font-weight:600}.pad button.primary:disabled{opacity:.55;cursor:wait}button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:3px}.tip{color:var(--dim);font-size:12px;margin-top:14px;line-height:1.8}.backBtn{display:none;text-align:center;margin-top:20px;background:#b9779a;border:1px solid #b9779a;border-radius:8px;padding:12px;color:white;text-decoration:none;font-weight:550}.backBtn.show{display:block}.msg{font-size:13px;overflow-wrap:anywhere}.msg.show{margin-top:18px;padding:12px 14px;border-radius:8px}.msg.err{background:#ef94a50d;border:1px solid #ef94a533;color:#f0a7b4}.msg.ok{background:#71cda00d;border:1px solid #71cda033;color:#99dbb8}.msg.info{background:#cb83a70b;border:1px solid #cb83a72b;color:#d9b3ca}.foot{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:620px;margin:16px auto 0;font-size:11px;color:var(--dim)}.foot button{flex:none;min-height:36px;padding:7px 12px;border:1px solid #333644;background:#181a22;color:#d3d7e3;border-radius:7px;font-size:12px}.foot button:hover{background:#252833}.page-note{max-width:620px;margin:28px auto 0;padding-top:18px;border-top:1px solid var(--line);font-size:11px;color:#858da1;display:flex;justify-content:space-between;gap:12px}
+@media(max-width:600px){body{padding:0 16px 24px}header{padding:18px 0}.intro{margin:28px 0 20px}.intro h2{font-size:24px}.card{padding:20px 18px}.state{gap:12px}.stateTitle{font-size:17px}.stateDesc{font-size:12px}.badge{width:42px;height:42px}.row{font-size:12px}.foot{align-items:center}.page-note{margin-top:24px}.pad button{min-height:46px}}
+@media(max-width:600px){header{padding:14px 0}.intro{margin:20px 0 16px}.intro h2{font-size:22px;margin:6px 0}.dev,.selfBox{margin-top:18px;padding-top:14px}.row{padding:4px 0}.section-label{margin-bottom:6px}.tip{color:#aeb5c5}.foot button{min-height:44px}.page-note{color:#9ba2b4}.pad button{min-height:48px}.selfBox input{min-height:50px;padding-top:10px;padding-bottom:10px}}
+@media(max-width:350px){body{padding-left:12px;padding-right:12px}.card{padding:18px 14px}.foot{font-size:10px}.page-note{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="logo">B</div>
-    <div>
-      <h1>设备授权</h1>
-      <div class="sub" id="subline">正在读取这台电视的授权状态…</div>
-    </div>
-  </header>
-
-  <div class="card">
-    <div class="state">
-      <div class="badge" id="badge">·</div>
-      <div>
-        <div class="stateTitle" id="stateTitle">读取中</div>
-        <div class="stateDesc" id="stateDesc">请稍候…</div>
-      </div>
-    </div>
-
-    <div class="dev" id="devBox">
-      <div class="row"><span>设备</span><b id="devName">-</b></div>
-      <div class="row"><span>MAC</span><b id="devMac">-</b></div>
-      <div class="row"><span>设备编号</span><b id="devCode">-</b></div>
-      <div class="row"><span>网络</span><b id="devIp">-</b></div>
-    </div>
-
-    <div class="selfBox" id="selfBox">
-      <label>输入 6 位自助授权码</label>
-      <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6 位数字" autocomplete="off">
-      <div class="pad" id="pad">
-        <button type="button" data-k="1">1</button>
-        <button type="button" data-k="2">2</button>
-        <button type="button" data-k="3">3</button>
-        <button type="button" data-k="4">4</button>
-        <button type="button" data-k="5">5</button>
-        <button type="button" data-k="6">6</button>
-        <button type="button" data-k="7">7</button>
-        <button type="button" data-k="8">8</button>
-        <button type="button" data-k="9">9</button>
-        <button type="button" data-k="del" class="fn">删除</button>
-        <button type="button" data-k="0">0</button>
-        <button type="button" data-k="ok" class="primary" id="go">确定</button>
-      </div>
-      <div class="tip">授权码在管理后台「自助授权码」里查看。输入正确后只放行当前这台设备，其它设备不受影响。</div>
-    </div>
-
-    <a class="backBtn" id="backApp" href="zakagate://ok">返回电视继续观看</a>
-
-    <div class="msg" id="msg"></div>
-  </div>
-
-
-  <div class="qgroup">
-    <span class="lbl">问题反馈 / 使用交流</span>
-    <span class="val">QQ 群 925025995</span>
-  </div>
-
-  <div class="foot">
-    <span id="footNote">授权过程中请不要关闭此页面</span>
-    <button id="refresh">刷新状态</button>
-  </div>
+<header>
+<div class="logo">B</div>
+<div>
+<h1>设备授权</h1>
+<div class="sub" id="subline">正在读取这台电视的授权状态…</div>
 </div>
-
+</header><section class="intro"><div class="eyebrow">BILITV / DEVICE ACCESS</div><h2>连接电视，继续精彩</h2><p>查看设备状态，完成当前电视的访问授权。</p></section>
+<div class="card">
+<div aria-live="polite" class="state">
+<div class="badge" id="badge">·</div>
+<div>
+<div class="stateTitle" id="stateTitle">读取中</div>
+<div class="stateDesc" id="stateDesc">请稍候…</div>
+</div>
+</div>
+<div class="dev" id="devBox"><div class="section-label">当前设备</div>
+<div class="row"><span>设备</span><b id="devName">-</b></div>
+<div class="row"><span>MAC</span><b id="devMac">-</b></div>
+<div class="row"><span>设备编号</span><b id="devCode">-</b></div>
+<div class="row"><span>网络</span><b id="devIp">-</b></div>
+</div>
+<div class="selfBox" id="selfBox">
+<label for="code">输入 6 位自助授权码</label>
+<input aria-label="6 位自助授权码" autocomplete="off" id="code" inputmode="numeric" maxlength="6" pattern="[0-9]*" placeholder="6 位数字"/>
+<div class="pad" id="pad">
+<button data-k="1" type="button">1</button>
+<button data-k="2" type="button">2</button>
+<button data-k="3" type="button">3</button>
+<button data-k="4" type="button">4</button>
+<button data-k="5" type="button">5</button>
+<button data-k="6" type="button">6</button>
+<button data-k="7" type="button">7</button>
+<button data-k="8" type="button">8</button>
+<button data-k="9" type="button">9</button>
+<button class="fn" data-k="del" type="button">删除</button>
+<button data-k="0" type="button">0</button>
+<button class="primary" data-k="ok" id="go" type="button">确定</button>
+</div>
+<div class="tip">请输入管理员提供的 6 位授权码。验证通过后，仅放行当前这台电视。</div>
+</div>
+<a class="backBtn" href="zakagate://ok" id="backApp">返回电视继续观看</a>
+<div aria-live="polite" class="msg" id="msg" role="status"></div>
+</div>
+<div class="foot">
+<span id="footNote">授权过程中请不要关闭此页面</span>
+<button id="refresh">刷新状态</button>
+</div>
+<footer class="page-note"><span>BiliTV · 设备授权中心</span><span>授权仅对当前设备生效</span></footer></div>
 <script>
 (function () {
   var q = new URLSearchParams(location.search);

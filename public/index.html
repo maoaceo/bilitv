@@ -1,10 +1,11 @@
 <!DOCTYPE html>
+
 <html lang="zh-CN">
 <head>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23fb7299%22%2F%3E%3Cpath%20d%3D%22m23%2012%209%209%209-9%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2221%22%20width%3D%2242%22%20height%3D%2231%22%20rx%3D%228%22%20fill%3D%22white%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%2226%22%20width%3D%2232%22%20height%3D%2221%22%20rx%3D%225%22%20fill%3D%22%23fb7299%22%2F%3E%3Cpath%20d%3D%22m24%2032-3%204m19-4%203%204%22%20stroke%3D%22white%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M28%2040q4%204%208%200%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>解析服务器 · 控制台</title>
+<link href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23fb7299%22%2F%3E%3Cpath%20d%3D%22m23%2012%209%209%209-9%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2221%22%20width%3D%2242%22%20height%3D%2231%22%20rx%3D%228%22%20fill%3D%22white%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%2226%22%20width%3D%2232%22%20height%3D%2221%22%20rx%3D%225%22%20fill%3D%22%23fb7299%22%2F%3E%3Cpath%20d%3D%22m24%2032-3%204m19-4%203%204%22%20stroke%3D%22white%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M28%2040q4%204%208%200%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E" rel="icon" type="image/svg+xml"/>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>BiliTV · 管理控制台</title>
 <script src="/panel/assets/qrcode.min.js"></script>
 <script src="https://static.geetest.com/static/tools/gt.js"></script>
 <style>
@@ -74,450 +75,411 @@
   .okc{color:#5ee08b;font-size:12px;min-height:18px}
   @media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}}
 </style>
-</head>
+<style>
+/* BiliTV console v2 — local, dependency-free workspace */
+:root{--bg:#0b0c10;--card:#14151c;--card2:#101117;--line:#292b36;--txt:#eceef4;--dim:#959aaa;--acc:#cb83a7;--ok:#55ca9a;--warn:#e2b771;--bad:#e77e89}
+body{font:14px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-feature-settings:"cv01","ss03"}
+.wrap{max-width:none;margin:0;padding:0}.admin-sidebar{position:fixed;inset:0 auto 0 0;width:228px;display:flex;flex-direction:column;padding:28px 16px 20px;background:#101117;border-right:1px solid var(--line);z-index:40}
+.brand{display:flex;align-items:center;gap:12px;color:var(--txt);text-decoration:none;padding:0 12px 30px}.brand-icon{display:grid;place-items:center;width:40px;height:36px;background:#cb83a7;color:#20121c;font-weight:750;border-radius:9px;font-size:15px;letter-spacing:-1px}.brand strong{font-size:20px;letter-spacing:-.5px;font-weight:600}.brand small{display:block;font-size:11px;color:var(--dim);margin-top:-3px}.nav-label{padding:8px 14px;color:#737888;font-size:10px;letter-spacing:2px}.admin-sidebar nav{display:flex;flex-direction:column;gap:4px;overflow-y:auto}.admin-sidebar nav a{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:7px;color:#a5a9b8;text-decoration:none;font-size:13px;min-height:42px;border:1px solid transparent}.admin-sidebar nav a:hover{background:#1a1c25;color:var(--txt)}.admin-sidebar nav a.active{color:#f2c6dd;background:#cb83a712;border-color:#cb83a72b}.nav-icon{font-size:18px;width:21px;text-align:center}.sidebar-foot{margin-top:auto;padding:26px 14px 0;color:#a1a7b6;font-size:11px}.sidebar-foot div{color:#636978;margin-top:4px}.private-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:5px}
+.admin-shell{margin-left:228px;min-width:0}.topbar{height:72px;position:sticky;top:0;z-index:20;margin:0;padding:0 34px;border-bottom:1px solid var(--line);background:#0b0c10f2;backdrop-filter:blur(12px);gap:10px;flex-wrap:nowrap}.breadcrumb{font-size:12px;color:var(--dim)}.breadcrumb span{margin:0 12px;color:#555b6c}.breadcrumb strong{font-weight:500;color:#d8dbe5}.top-action{font-size:12px;padding:7px 12px;background:transparent}.menu-trigger{display:none}.sidebar-scrim{display:none}
+#workspace{max-width:1480px;margin:auto;padding:34px}.admin-page[hidden]{display:none!important}.admin-page{animation:pageIn .14s ease-out}.page-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}.eyebrow{font-size:10px;letter-spacing:2px;color:#797f90;margin-bottom:9px}.page-heading h2{font-size:25px;line-height:1.3;font-weight:590;letter-spacing:-.8px;margin:0;color:#f0f1f5}.page-heading p{font-size:12px;color:var(--dim);margin:8px 0 0}
+.box{border-radius:10px;padding:22px;margin-bottom:20px;background:var(--card);border-color:var(--line)}.box h2{font-size:14px;font-weight:590;color:#e0e3ec}.grid{gap:14px;margin-bottom:20px}.card{background:var(--card);border-radius:10px;border-color:var(--line);padding:20px}.card .k{font-size:11px;letter-spacing:.3px;color:var(--dim)}.card .v{font-size:28px;font-weight:550;color:#f1f2f7}.box .grid .card{background:#ffffff03}.box>div[style*="background:#0f1420"]{background:#ffffff02!important;border-color:var(--line)!important}
+button{background:#20222d;border-color:#333644;border-radius:7px;min-height:35px;color:#dce0ea;transition:background .12s,border-color .12s}button:hover{background:#2a2d3a;border-color:#50566b}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px}button.primary{background:#b9779a;border-color:#b9779a;color:white}button.danger{background:#dc74860c;border-color:#dc748637;color:#f0a0ad}input,textarea,select{background:#0e0f15!important;border-color:#333644!important;color:var(--txt)!important;border-radius:7px}input:focus,textarea:focus,select:focus{border-color:var(--acc)!important;box-shadow:0 0 0 2px #cb83a712}input{min-height:38px}.tabs{flex-wrap:wrap}.tabs button.on,.chips button.on,.pager button.on{background:#cb83a719;border-color:#cb83a74d;color:#f2c6dd}
+.devwrap{overflow:auto;max-height:64vh;scrollbar-width:thin}.devwrap table{min-width:850px}.devwrap thead th{position:sticky;top:0;z-index:2;background:#191b24;white-space:nowrap;border-bottom:1px solid #353948;padding:12px}td{border-color:#242732;padding:13px 10px;vertical-align:top}tbody tr:hover{background:#ffffff05}.tag{font-size:11px;white-space:nowrap}#devSearch{max-width:600px}.pager{border-top:1px solid var(--line);padding-top:14px}.help-details{margin:14px 0;color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-top:12px}.help-details summary{cursor:pointer;list-style:revert;color:#b0b6c5}.help-details[open] summary{margin-bottom:8px}.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.quick-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:22px;background:var(--card);border-color:var(--line);border-radius:10px;min-width:0}.quick-icon{color:var(--acc);font-size:24px;margin-bottom:16px}.quick-card strong{font-size:14px;font-weight:550}.quick-card small{color:var(--dim);margin-top:6px;line-height:1.7}.quick-card>span:last-child{font-size:11px;color:#d6a0bd;margin-top:24px}.system-links{display:flex;flex-direction:column;gap:10px;max-width:520px}.system-links a{padding:14px;border:1px solid var(--line);border-radius:7px;color:var(--txt);text-decoration:none;display:flex;justify-content:space-between;background:#ffffff02}.system-links span{color:var(--acc)}#logs{max-height:65vh;min-height:220px}.log div{padding:9px 0;border-color:var(--line)}#login{max-width:400px;margin:15vh auto;padding:0 20px}#login .card{padding:30px}#login h1{font-size:20px;margin-bottom:8px!important}#login .sub{margin-bottom:26px!important}#login .muted{font-size:11px}.modal-card{background:#191b24;border-color:#353948}
+.list-scroll-hint{color:#9ba2b4;font-size:10px;text-align:right;padding-top:8px;letter-spacing:.2px}.cell-value{min-width:0}.cell-value button{margin:2px}.cell-value>div{max-width:100%}
+@keyframes pageIn{from{opacity:.6;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:1050px){#view-accounts>.box:last-child{max-width:900px}}
+@media(max-width:1100px){.admin-sidebar{width:202px;padding-left:10px;padding-right:10px}.admin-shell{margin-left:202px}#workspace{padding:26px}.topbar{padding:0 26px}.quick-grid{grid-template-columns:1fr}.quick-card{display:grid;grid-template-columns:36px 1fr;gap:4px 12px}.quick-icon{grid-row:span 3;margin:0}.quick-card>span:last-child{margin:8px 0 0}}
+@media(max-width:760px){.admin-sidebar{width:246px;transform:translateX(-100%);transition:transform .18s}.admin-shell{margin-left:0}.menu-open .admin-sidebar{transform:translateX(0)}.menu-open .sidebar-scrim{display:block;position:fixed;inset:0;z-index:35;background:#0009;border:0;border-radius:0;width:100%;height:100%}.menu-trigger{display:block;background:transparent;padding:6px 10px;font-size:18px;min-width:38px}.topbar{height:62px;padding:0 14px;gap:8px}.breadcrumb{font-size:11px}.breadcrumb span{margin:0 7px}.top-action{padding:7px 8px;font-size:11px}.topbar .sp{min-width:0}#workspace{padding:22px 14px}.page-heading{margin-bottom:20px}.page-heading h2{font-size:23px}.box{padding:16px;margin-bottom:14px}.grid{gap:10px}.card{padding:15px}.card .v{font-size:24px}.row{gap:8px}.row>.sp{min-width:10px}.row button{min-height:38px}.help-details{margin:12px 0}.quick-grid{gap:10px}.quick-card{padding:17px}.box .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.page-heading p{font-size:11px}.devwrap{max-height:65vh}.sidebar-foot{padding-top:16px}.admin-sidebar nav a{padding-top:8px;padding-bottom:8px}#selfCodeInput{max-width:100%}}
+@media(max-width:760px){.devwrap table{display:block;min-width:0;width:100%}.devwrap thead{display:none}.devwrap tbody{display:block}.devwrap tr{display:block;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;padding:10px;background:#101117}.devwrap td{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;padding:7px 3px;border:0;overflow-wrap:anywhere;font-size:12px}.devwrap td:before{content:attr(data-label);color:#a7adbd;font-size:11px}.devwrap td[colspan]{display:block}.devwrap td[colspan]:before{display:none}.devwrap td small{display:inline}.devwrap td button{padding:6px 10px}.muted{color:#a0a6b5}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style></head>
 <body>
 <div class="wrap">
+<!-- 登录 -->
+<div class="hide" id="login">
+<div class="card">
+<h1 style="margin-bottom:4px">BiliTV 管理控制台</h1>
+<div class="sub" style="margin-bottom:16px">登录你的私有工作空间</div>
+<input autocomplete="current-password" id="pw" placeholder="后台密码" type="password"/>
+<div class="err" id="loginErr"></div>
+<button class="primary" onclick="doLogin()" style="width:100%;margin-top:8px">登录</button>
+<div class="muted" style="margin-top:10px">初始密码在服务器 /opt/bili-relay/admin-password.txt，改过密码后以你自己设的为准</div>
+</div>
+</div>
+<!-- 主界面 -->
+<div class="hide" id="main"><aside aria-label="后台主导航" class="admin-sidebar" id="adminSidebar"><a class="brand" href="#overview"><span class="brand-icon">TV</span><span><strong>BiliTV</strong><small>服务器控制台</small></span></a><div class="nav-label">工作空间</div><nav><a data-route="overview" href="#overview"><span aria-hidden="true" class="nav-icon">▦</span><span>运行总览</span></a><a data-route="devices" href="#devices"><span aria-hidden="true" class="nav-icon">▣</span><span>设备管理</span></a><a data-route="authorization" href="#authorization"><span aria-hidden="true" class="nav-icon">◇</span><span>授权设置</span></a><a data-route="accounts" href="#accounts"><span aria-hidden="true" class="nav-icon">◎</span><span>账号池</span></a><a data-route="playback" href="#playback"><span aria-hidden="true" class="nav-icon">▷</span><span>播放策略</span></a><a data-route="proxy" href="#proxy"><span aria-hidden="true" class="nav-icon">⇄</span><span>代理出口</span></a><a data-route="security" href="#security"><span aria-hidden="true" class="nav-icon">⛨</span><span>安全防护</span></a><a data-route="blocks" href="#blocks"><span aria-hidden="true" class="nav-icon">⊘</span><span>黑名单</span></a><a data-route="logs" href="#logs"><span aria-hidden="true" class="nav-icon">≡</span><span>运行日志</span></a><a data-route="system" href="#system"><span aria-hidden="true" class="nav-icon">⚙</span><span>系统设置</span></a></nav><div class="sidebar-foot"><span class="private-dot"></span> 私有管理空间<div>授权 · 账号 · 服务运维</div></div></aside><button aria-label="关闭导航" class="sidebar-scrim" onclick="toggleAdminMenu(false)"></button><div class="admin-shell"><header class="topbar"><button aria-controls="adminSidebar" aria-expanded="false" aria-label="打开导航" class="menu-trigger" id="menuTrigger" onclick="toggleAdminMenu()">☰</button><div class="breadcrumb">工作空间 <span>/</span> <strong id="currentPage">运行总览</strong></div><div class="sp"></div><button class="top-action" onclick="refresh()" title="刷新当前后台数据">刷新数据</button><button class="top-action" onclick="logout()">退出登录</button></header><div id="workspace"><section aria-labelledby="title-overview" class="admin-page" data-title="运行总览" hidden="" id="view-overview"><div class="page-heading"><div><div class="eyebrow">BILITV / CONSOLE</div><h2 id="title-overview">运行总览</h2><p>服务指标与常用入口</p></div></div><div class="grid">
+<div class="card"><div class="k">有效 Cookie</div><div class="v" id="s-valid">-</div></div>
+<div class="card"><div class="k">账号总数</div><div class="v" id="s-acc">-</div></div>
+<div class="card"><div class="k">今日请求</div><div class="v" id="s-req">-</div></div>
+<div class="card"><div class="k">最近成功</div><div class="v" id="s-last" style="font-size:16px;padding-top:8px">-</div></div>
+</div><div class="box">
+<div class="row" style="margin-bottom:10px">
+<h2 style="margin:0">运行状态</h2>
+<span class="badge" id="mUp">-</span>
+</div>
+<div class="grid" style="margin-bottom:14px">
+<div class="card"><div class="k">上游平均耗时</div><div class="v" id="m-avg">-</div></div>
+<div class="card"><div class="k">请求失败率</div><div class="v" id="m-fail">-</div></div>
+<div class="card"><div class="k">4K 并发 / 今日峰值</div><div class="v" id="m-4k">-</div></div>
+<div class="card"><div class="k">缓存命中率</div><div class="v" id="m-cache">-</div></div>
+</div>
 
-  <!-- 登录 -->
-  <div id="login" class="hide">
-    <div class="card">
-      <h1 style="margin-bottom:4px">解析服务器</h1>
-      <div class="sub" style="margin-bottom:16px">设备授权 · Cookie 池 · 运行状态</div>
-      <input id="pw" type="password" placeholder="后台密码" autocomplete="current-password">
-      <div class="err" id="loginErr"></div>
-      <button class="primary" style="width:100%;margin-top:8px" onclick="doLogin()">登录</button>
-      <div class="muted" style="margin-top:10px">初始密码在服务器 /opt/bili-relay/admin-password.txt，改过密码后以你自己设的为准</div>
-    </div>
-  </div>
+<div class="row" style="gap:8px;flex-wrap:wrap">
+<span class="muted">接口缓存</span>
+<button id="btnCacheOn" onclick="setCache(true)">开启</button>
+<button id="btnCacheOff" onclick="setCache(false)">关闭</button>
+<span style="width:10px"></span>
+<span class="muted">时长</span>
+<button class="ttl" data-ttl="60" onclick="setCacheTtl(60)">1 分钟</button>
+<button class="ttl" data-ttl="300" onclick="setCacheTtl(300)">5 分钟</button>
+<button class="ttl" data-ttl="600" onclick="setCacheTtl(600)">10 分钟</button>
+<button class="ttl" data-ttl="900" onclick="setCacheTtl(900)">15 分钟</button>
+<div class="sp"></div>
+<button onclick="clearCache()">清空缓存</button>
+</div>
+<div class="badge" id="cacheHint" style="margin-top:10px">-</div>
+<details class="help-details"><summary>查看功能说明</summary><p class="muted" style="margin:10px 0 0">
+        只缓存首页、番剧详情、视频详情、搜索这类「谁问都一样」的接口；取流、账号、心跳上报一律不缓存，盒子看到的画质和授权状态永远是最新的。<br/>
+        4K 并发 = 此刻正在向 B站 要 4K 的设备数；失败率统计本进程启动以来的所有上游请求。
+      </p></details>
+</div><div class="quick-grid"><button class="quick-card" onclick="navigateAdmin('devices')"><span class="quick-icon">▣</span><strong>设备授权</strong><small>筛选待授权设备，查看请求与拦截</small><span>进入设备管理 →</span></button><button class="quick-card" onclick="navigateAdmin('accounts')"><span class="quick-icon">◎</span><strong>会员账号池</strong><small>校验账号，扫码或短信添加会员</small><span>管理账号 →</span></button><button class="quick-card" onclick="navigateAdmin('security')"><span class="quick-icon">⛨</span><strong>安全与封禁</strong><small>未授权总请求阈值、限流与内核封禁</small><span>查看安全策略 →</span></button></div></section><section aria-labelledby="title-devices" class="admin-page" data-title="设备管理" hidden="" id="view-devices"><div class="page-heading"><div><div class="eyebrow">BILITV / CONSOLE</div><h2 id="title-devices">设备管理</h2><p>搜索、筛选与授权操作</p></div></div><div class="box"><div class="row" style="margin-bottom:16px"><h2 style="margin:0">设备列表</h2><div class="sp"></div><button onclick="navigateAdmin('authorization')">授权设置 →</button></div>
 
-  <!-- 主界面 -->
-  <div id="main" class="hide">
-    <header>
-      <div class="logo">R</div>
-      <div>
-        <h1>解析服务器</h1>
-        <div class="sub">Cookie 池 · 会员中转 · 运行状态</div>
-      </div>
-      <div class="sp"></div>
-      <button onclick="openPw()">改密码</button>
-      <button onclick="refresh()">刷新</button>
-      <button onclick="logout()">退出</button>
-    </header>
 
-    <div class="grid">
-      <div class="card"><div class="k">有效 Cookie</div><div class="v" id="s-valid">-</div></div>
-      <div class="card"><div class="k">账号总数</div><div class="v" id="s-acc">-</div></div>
-      <div class="card"><div class="k">今日请求</div><div class="v" id="s-req">-</div></div>
-      <div class="card"><div class="k">最近成功</div><div class="v" id="s-last" style="font-size:16px;padding-top:8px">-</div></div>
-    </div>
 
-    <!-- 设备授权 -->
-    <div class="box">
-      <div class="row" style="margin-bottom:10px">
-        <h2 style="margin:0">设备授权</h2>
-        <span class="badge" id="gateHint">-</span>
-        <div class="sp"></div>
-        <button onclick="approveAll()">全部放行</button>
-        <button class="danger" id="clearUnauthBtn" onclick="clearUnauth()">一键清理未授权</button>
-        <button onclick="toggleGate()" id="gateBtn">关闭授权闸</button>
-      </div>
-      <div class="muted" style="margin-bottom:12px">
-        电视/盒子浏览器打开授权页自动登记设备：<a id="authUrl" target="_blank" href="#"></a>
-        · 未授权设备只能过启动接口，播放 / 搜索 / 详情一律被挡
-      </div>
-      <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px;background:#0f1420">
-        <div class="row" style="margin-bottom:10px">
-          <b style="font-size:13px">授权方式</b>
-          <span class="badge" id="authModeHint">-</span>
-          <div class="sp"></div>
-          <button id="btnAuthManual" onclick="setAuthMode('manual')">手动放行</button>
-          <button id="btnAuthSelf" onclick="setAuthMode('self')">自助授权码</button>
-          <button id="btnAuthAuto" onclick="setAuthMode('auto')">新设备自动放行</button>
-        </div>
-        <div class="row">
-          <span class="muted">自助授权码</span>
-          <b id="selfCode" style="font-family:ui-monospace,monospace;font-size:19px;letter-spacing:5px;color:#9fc3ff">------</b>
-          <button onclick="regenSelfCode()">换一个</button>
-          <input id="selfCodeInput" placeholder="自定义 4-8 位数字" style="width:170px" maxlength="8" inputmode="numeric">
-          <button onclick="saveSelfCode()">保存</button>
-        </div>
-        <div class="muted" style="margin-top:10px;line-height:1.9">
-          手动放行：设备停在待授权，等你在下面点「放行」。<br>
-          自助授权码：电视上打开授权页，输入这个码就自己通过（只放行当前这台设备）。<br>
-          新设备自动放行：谁连上都直接用，不再拦（最省事，但等于不设门槛）。
-        </div>
-      </div>
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 10px">
-        <div style="flex:1;min-width:240px"><input id="devSearch" placeholder="搜设备码 / 机型 / IP / MAC / 设备标识" oninput="setDevQuery(this.value)"></div>
-        <select id="devSort" onchange="setDevSort(this.value)" title="排序方式">
-          <option value="status">待授权优先</option>
-          <option value="req">请求数从高到低</option>
-          <option value="recent">最近出现</option>
-        </select>
-        <button onclick="resetDevView()">重置</button>
-      </div>
-      <div class="chips" id="devFilter">
-        <button data-f="all" class="on" onclick="setDevFilter('all')">全部 <span id="cAll">0</span></button>
-        <button data-f="pending" onclick="setDevFilter('pending')">待授权 <span id="cPending">0</span></button>
-        <button data-f="ok" onclick="setDevFilter('ok')">已授权 <span id="cOk">0</span></button>
-        <button data-f="deny" onclick="setDevFilter('deny')">已拒绝 <span id="cDeny">0</span></button>
-      </div>
-      <div class="muted" style="margin:10px 0 4px;line-height:1.9" id="devHint">
+<div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 10px">
+<div style="flex:1;min-width:240px"><input id="devSearch" oninput="setDevQuery(this.value)" placeholder="搜设备码 / 机型 / IP / MAC / 设备标识"/></div>
+<select id="devSort" onchange="setDevSort(this.value)" title="排序方式">
+<option value="status">待授权优先</option>
+<option value="req">请求数从高到低</option>
+<option value="recent">最近出现</option>
+</select>
+<button onclick="resetDevView()">重置</button>
+</div>
+<div class="chips" id="devFilter">
+<button class="on" data-f="all" onclick="setDevFilter('all')">全部 <span id="cAll">0</span></button>
+<button data-f="pending" onclick="setDevFilter('pending')">待授权 <span id="cPending">0</span></button>
+<button data-f="ok" onclick="setDevFilter('ok')">已授权 <span id="cOk">0</span></button>
+<button data-f="deny" onclick="setDevFilter('deny')">已拒绝 <span id="cDeny">0</span></button>
+</div>
+<div class="muted" id="devHint" style="margin:10px 0 4px;line-height:1.9">
         设备按 APP 上报的本机标识识别（android_id + 网卡 MAC），换网络、换 IP 都还是同一台，不会再冒出新设备。
       </div>
-      <div class="muted" id="orphanHint" style="display:none;margin:0 0 8px"></div>
-      <div class="devwrap">
-        <table>
-          <thead><tr><th>设备码</th><th>设备信息</th><th>设备标识 / 网络</th><th>状态</th><th>请求 / 拦截</th><th>最近出现</th><th></th></tr></thead>
-          <tbody id="devBody"><tr><td colspan="7" class="muted">加载中…</td></tr></tbody>
-        </table>
-      </div>
-      <div class="pager" id="devPager"></div>
-    </div>
-
-    <!-- 黑名单 -->
-    <div class="box" id="blkBox">
-      <div class="row" style="margin-bottom:10px">
-        <h2 style="margin:0">黑名单</h2>
-        <span class="badge" id="blkHint">-</span>
-        <div class="sp"></div>
-        <button onclick="loadBlocks()">刷新</button>
-      </div>
-      <div class="muted" style="margin-bottom:12px;line-height:1.9">
-        IP 拉黑：这个网络发来的请求一律被挡。<br>
+<div class="muted" id="orphanHint" style="display:none;margin:0 0 8px"></div>
+<div aria-label="可滚动列表；滚动查看更多记录" class="devwrap" tabindex="0">
+<table>
+<thead><tr><th>设备码</th><th>设备信息</th><th>设备标识 / 网络</th><th>状态</th><th>请求 / 拦截</th><th>最近出现</th><th>操作</th></tr></thead>
+<tbody id="devBody"><tr><td class="muted" colspan="7">加载中…</td></tr></tbody>
+</table>
+</div><div class="list-scroll-hint">列表可上下滚动 · 使用底部分页查看更多</div>
+<div class="pager" id="devPager"></div>
+</div></section><section aria-labelledby="title-authorization" class="admin-page" data-title="授权设置" hidden="" id="view-authorization"><div class="page-heading"><div><div class="eyebrow">BILITV / CONSOLE</div><h2 id="title-authorization">授权设置</h2><p>授权方式与自助授权码</p></div></div><div class="row" style="margin-bottom:10px">
+<h2 style="margin:0">授权闸控制</h2>
+<span class="badge" id="gateHint">-</span>
+<div class="sp"></div>
+<button onclick="approveAll()">全部放行</button>
+<button class="danger" id="clearUnauthBtn" onclick="clearUnauth()">一键清理未授权</button>
+<button id="gateBtn" onclick="toggleGate()">关闭授权闸</button>
+</div><div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px;background:#0f1420">
+<div class="row" style="margin-bottom:10px">
+<b style="font-size:13px">授权方式</b>
+<span class="badge" id="authModeHint">-</span>
+<div class="sp"></div>
+<button id="btnAuthManual" onclick="setAuthMode('manual')">手动放行</button>
+<button id="btnAuthSelf" onclick="setAuthMode('self')">自助授权码</button>
+<button id="btnAuthAuto" onclick="setAuthMode('auto')">新设备自动放行</button>
+</div>
+<div class="row">
+<span class="muted">自助授权码</span>
+<b id="selfCode" style="font-family:ui-monospace,monospace;font-size:19px;letter-spacing:5px;color:#9fc3ff">------</b>
+<button onclick="regenSelfCode()">换一个</button>
+<input id="selfCodeInput" inputmode="numeric" maxlength="8" placeholder="自定义 4-8 位数字" style="width:170px"/>
+<button onclick="saveSelfCode()">保存</button>
+</div>
+<div class="muted" style="margin-top:10px;line-height:1.9">
+          手动放行：设备停在待授权，等你在下面点「放行」。<br/>
+          自助授权码：电视上打开授权页，输入这个码就自己通过（只放行当前这台设备）。<br/>
+          新设备自动放行：谁连上都直接用，不再拦（最省事，但等于不设门槛）。
+        </div>
+</div><div class="muted" style="margin-bottom:12px">
+        电视/盒子浏览器打开授权页自动登记设备：<a href="#" id="authUrl" target="_blank"></a>
+        · 未授权设备只能过启动接口，播放 / 搜索 / 详情一律被挡
+      </div></section><section aria-labelledby="title-accounts" class="admin-page" data-title="账号池" hidden="" id="view-accounts"><div class="page-heading"><div><div class="eyebrow">BILITV / CONSOLE</div><h2 id="title-accounts">账号池</h2><p>会员账号与登录管理</p></div></div><div class="box">
+<div class="row" style="margin-bottom:10px">
+<h2 style="margin:0">Cookie 池</h2>
+<div class="sp"></div>
+<button onclick="checkAll()">全部校验</button>
+</div>
+<div aria-label="可滚动列表；滚动查看更多记录" class="devwrap" tabindex="0"><table>
+<thead><tr><th>账号</th><th>UID</th><th>状态</th><th>会员</th><th>来源</th><th>最近校验</th><th>操作</th></tr></thead>
+<tbody id="accBody"><tr><td class="muted" colspan="7">加载中…</td></tr></tbody>
+</table></div><div class="list-scroll-hint">列表可上下滚动 · 使用底部分页查看更多</div>
+</div><div class="box">
+<h2>添加会员账号</h2>
+<div class="tabs">
+<button class="on" data-tab="qr" onclick="tab('qr')">扫码登录</button>
+<button data-tab="sms" onclick="tab('sms')">手机验证码</button>
+<button data-tab="paste" onclick="tab('paste')">粘贴 Cookie</button>
+</div>
+<div class="pane on" id="pane-qr">
+<div class="row">
+<div id="qrbox"><span style="color:#555;font-size:12px">点下面按钮生成</span></div>
+<div style="flex:1;min-width:240px">
+<button class="primary" onclick="newQr()">生成二维码</button>
+<p class="muted" style="margin-top:12px">用手机 B站 App 扫码 → 在手机上点确认。<br/>登录成功后 Cookie 会自动进池，状态会在这里变绿。</p>
+<div class="okc" id="qrMsg"></div>
+</div>
+</div>
+</div>
+<div class="pane" id="pane-sms">
+<div class="row" style="max-width:520px">
+<div style="flex:1;min-width:200px"><input id="tel" maxlength="11" placeholder="手机号"/></div>
+<button id="smsCaptchaBtn" onclick="prepareSmsCaptcha()">显示滑块</button>
+</div>
+<div id="smsCaptchaBox" style="max-width:520px;min-height:44px;margin-top:12px"></div>
+<div class="row" style="max-width:520px;margin-top:10px">
+<div style="flex:1;min-width:200px"><input id="code" maxlength="6" placeholder="短信验证码"/></div>
+<button class="primary" disabled="" id="smsLoginBtn" onclick="verifySms()">登录</button>
+</div>
+<div class="err" id="smsMsg"></div>
+<p class="muted">先点击「显示滑块」并手动完成 B站 验证。滑块通过后系统会自动发送短信，再输入短信验证码登录。</p>
+</div>
+<div class="pane" id="pane-paste">
+<textarea id="ck" placeholder="SESSDATA=xxx; bili_jct=xxx; DedeUserID=xxx" style="width:100%;height:90px;background:#0c111b;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:10px;font-size:12px"></textarea>
+<div style="margin-top:10px"><button class="primary" onclick="pasteCk()">添加</button></div>
+<div class="err" id="pasteMsg"></div>
+</div>
+</div></section><section aria-labelledby="title-playback" class="admin-page" data-title="播放策略" hidden="" id="view-playback"><div class="page-heading"><div><div class="eyebrow">BILITV / CONSOLE</div><h2 id="title-playback">播放策略</h2><p>账号分配、画质与接口缓存</p></div></div><div class="box">
+<div class="row" style="margin-bottom:10px">
+<h2 style="margin:0">账号使用方式</h2>
+<span class="badge" id="shareHint">-</span>
+</div>
+<p class="muted" style="margin:0 0 12px">
+        决定中转要不要拿池子里的会员账号去换高清。盒子界面上是否显示会员号，由这里决定。
+      </p>
+<div class="row" style="gap:8px;flex-wrap:wrap">
+<button id="btnShareOff" onclick="setShare('off')">纯游客（不碰账号 · 最高 480P）</button>
+<button id="btnShareStealth" onclick="setShare('stealth')">用账号但隐藏身份（1080P · 盒子看不到会员号）</button>
+<button id="btnShareFull" onclick="setShare('full')">直接用账号（1080P+ · 盒子会显示会员号）</button>
+</div>
+<details class="help-details"><summary>查看功能说明</summary><p class="muted" style="margin:12px 0 0">
+        纯游客：请求里不带任何账号，零封号风险，画质上限 480P。<br/>
+        隐藏身份：用账号换高清，但盒子问"我是谁"时一律回答未登录，界面上不出现会员号。<br/>
+        直接用账号：原样注入，画质最好，但盒子会员中心会显示账号昵称，多设备共用有风控风险。
+      </p></details>
+</div><div class="box">
+<div class="row" style="margin-bottom:10px">
+<h2 style="margin:0">播放画质</h2>
+<span class="badge" id="qualityHint">-</span>
+</div>
+<p class="muted" style="margin:0 0 12px">
+        盒子点开播放时，中转向 B站 请求的清晰度档位。改完立即生效，盒子下次播放就按新档位取流，不用重装 APP。
+      </p>
+<div class="row" style="gap:8px;flex-wrap:wrap">
+<button id="btnQ4k" onclick="setQuality('4k')">4K 优先（最高画质）</button>
+<button id="btnQ1080" onclick="setQuality('1080')">最高 1080P</button>
+<button id="btnQAuto" onclick="setQuality('auto')">跟随盒子设置</button>
+</div>
+<details class="help-details"><summary>查看功能说明</summary><p class="muted" style="margin:12px 0 0">
+        4K 优先：一律向 B站 要最高档，片源有 4K 就给 4K，没有就自动给它的最高档（4K 和 1080P+ 需要账号有大会员）。<br/>
+        最高 1080P：封顶 1080P，省带宽、起播更快，普通登录账号就够。<br/>
+        跟随盒子设置：中转不改档位，盒子自己选什么就取什么。
+      </p></details>
+</div><div class="box" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#0f1420">
+<div class="row" style="margin-bottom:10px">
+<b style="font-size:13px">账号分配</b>
+<span class="badge" id="accModeHint">-</span>
+<div class="sp"></div>
+<button id="btnAccDev" onclick="setAccMode('device')">按设备固定</button>
+<button id="btnAccRR" onclick="setAccMode('rr')">每次轮询</button>
+</div>
+<div class="muted" id="accMeta" style="line-height:1.95">加载中…</div>
+<div class="muted" style="margin-top:8px;line-height:1.9">
+          按设备固定：一台盒子认准一个号，多台同时看 4K 也不会挤在同一个号上被限速。<br/>
+          每次轮询：每条请求换一个号，适合号多设备少的情况。
+        </div>
+</div></section><section aria-labelledby="title-proxy" class="admin-page" data-title="代理出口" hidden="" id="view-proxy"><div class="page-heading"><div><div class="eyebrow">BILITV / CONSOLE</div><h2 id="title-proxy">代理出口</h2><p>分地区网络出口设置</p></div></div><div class="box">
+<div class="row" style="margin-bottom:10px">
+<h2 style="margin:0">代理出口</h2>
+<span class="badge" id="proxyHint">加载中…</span>
+<div class="sp"></div>
+<button id="btnProxyOn" onclick="setProxyEnabled(true)">开启</button>
+<button id="btnProxyOff" onclick="setProxyEnabled(false)">关闭</button>
+</div>
+<details class="help-details"><summary>查看功能说明</summary><p class="muted" style="margin:0 0 12px;line-height:1.9">
+        与 biliroaming-go-server 一样提供 CN / HK / TW / TH / 默认五组出口。请求带 area、region、country 或 locale 时自动选地区；地区出口留空时该地区直接连接，未识别地区才使用默认出口。<br/>
+        支持 http://、https://、socks4://、socks5://，可写账号密码，例如 socks5://user:pass@127.0.0.1:1080。留空保存表示保持原值，凭据不会在页面回显。
+      </p></details>
+<div id="proxyRows"></div>
+<div class="row" style="margin-top:12px">
+<button class="primary" onclick="saveProxy()">保存代理设置</button>
+<span class="badge" id="proxyMsg"></span>
+</div>
+</div></section><section aria-labelledby="title-security" class="admin-page" data-title="安全防护" hidden="" id="view-security"><div class="page-heading"><div><div class="eyebrow">BILITV / CONSOLE</div><h2 id="title-security">安全防护</h2><p>限流、指纹检测与自动封禁</p></div></div><div class="box">
+<div class="row" style="margin-bottom:10px">
+<h2 style="margin:0">防刷与安全</h2>
+<span class="badge" id="secHint">-</span>
+</div>
+<p class="muted" style="margin:0 0 12px">
+        挡的是三类白嫖：抓包抄走设备标识直接用、同一个 IP 蹭已授权盒子、拿着地址用脚本刷。默认档位正常盒子碰不到，脚本一刷就断。
+      </p>
+<div class="grid" style="margin-bottom:14px">
+<div class="card"><div class="k">限流拦截（本次启动）</div><div class="v" id="sec-rl">-</div></div>
+<div class="card"><div class="k">可疑设备</div><div class="v" id="sec-sus">-</div></div>
+</div>
+<div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#0f1420">
+<div class="row" style="margin-bottom:10px">
+<b style="font-size:13px">请求限流</b>
+<span class="badge" id="rlHint">-</span>
+<div class="sp"></div>
+<button id="btnRlOn" onclick="setSec({rlOn:true})">开启</button>
+<button id="btnRlOff" onclick="setSec({rlOn:false})">关闭</button>
+</div>
+<div class="row" style="gap:8px;flex-wrap:wrap">
+<span class="muted">单设备</span>
+<input id="rlDev" inputmode="numeric" style="width:88px"/>
+<span class="muted">次/分 · 单 IP</span>
+<input id="rlIp" inputmode="numeric" style="width:88px"/>
+<span class="muted">次/分 · 无标识</span>
+<input id="rlAnon" inputmode="numeric" style="width:88px"/>
+<span class="muted">次/分 · 单号取流</span>
+<input id="rlAcc" inputmode="numeric" style="width:88px"/>
+<span class="muted">次/时</span>
+<button class="primary" onclick="saveSec()">保存阈值</button>
+</div>
+<div class="muted" id="rlStatLine" style="margin-top:8px;line-height:1.9">-</div>
+</div>
+<div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#0f1420">
+<div class="row" style="margin-bottom:10px">
+<b style="font-size:13px">指纹漂移检测</b>
+<span class="badge" id="driftHint">-</span>
+<div class="sp"></div>
+<button id="btnDriftOn" onclick="setSec({driftOn:true})">开启</button>
+<button id="btnDriftOff" onclick="setSec({driftOn:false})">关闭</button>
+</div>
+<div class="row" style="gap:8px;flex-wrap:wrap">
+<span class="muted">24 小时内出现在超过</span>
+<input id="driftSeg" inputmode="numeric" style="width:70px"/>
+<span class="muted">个不同网段 → 标为可疑 ·</span>
+<button id="btnDriftMark" onclick="setSec({driftAuto:false})">只标记</button>
+<button id="btnDriftAuto" onclick="setSec({driftAuto:true})">自动转待授权</button>
+</div>
+<details class="help-details"><summary>查看功能说明</summary><div class="muted" style="margin-top:8px;line-height:1.9">
+          一台盒子正常只在一个网段里活动。抓包抄走的设备标识，往往一天之内从好几个地方冒出来——这就是复刻的特征。<br/>
+          只标记：面板上给这台设备打红标，你自己决定怎么处理。自动转待授权：超过阈值直接退回待授权，它下次点播会被挡。
+        </div></details>
+</div>
+<div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#0f1420">
+<div class="row" style="margin-bottom:10px">
+<b style="font-size:13px">未授权设备可浏览</b>
+<span class="badge" id="browseHint">-</span>
+<div class="sp"></div>
+<button id="btnBrowseOn" onclick="setSec({gateBrowse:true})">开启</button>
+<button id="btnBrowseOff" onclick="setSec({gateBrowse:false})">关闭</button>
+</div>
+<details class="help-details"><summary>查看功能说明</summary><div class="muted" style="line-height:1.9">
+          开启后，待授权设备也能正常加载首页、推荐、分区、搜索和封面 —— 只是点播放时仍然拦，会弹授权页。<br/>
+          关闭 = 严格模式：待授权设备连推荐页都刷不出来（之前的做法，换 IP 被认成新设备的盒子会满屏「加载失败」）。
+        </div></details>
+</div>
+</div><div class="box" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px;background:#0f1420">
+<div class="row" style="margin-bottom:10px">
+<b style="font-size:13px">未授权超额自动封禁</b>
+<span class="badge" id="ablkHint">-</span>
+<div class="sp"></div>
+<button id="btnAbOn" onclick="setAutoBlk({on:true})">开启</button>
+<button id="btnAbOff" onclick="setAutoBlk({on:false})">关闭</button>
+</div>
+<div class="row" style="gap:8px;flex-wrap:wrap">
+<span class="muted">未授权设备总请求累计超过</span>
+<input id="abNum" inputmode="numeric" style="width:96px"/>
+<span class="muted">次 → 自动拉黑</span>
+<button id="btnAbIpOn" onclick="setAutoBlk({ip:true})">设备 + 当前 IP</button>
+<button id="btnAbIpOff" onclick="setAutoBlk({ip:false})">只封设备</button>
+<button class="primary" onclick="setAutoBlk({num:secNum('abNum')})">保存阈值</button>
+</div>
+<details class="help-details"><summary>查看功能说明</summary><div class="muted" style="margin-top:8px;line-height:1.9">
+          按设备列表的总请求数判断：成功、失败、门禁和限流拦截均计入；超过阈值自动拉黑，已授权设备豁免。<br/>
+          封禁时把它的 MAC / 设备标识一起拉黑，换网络也挡；选「设备 + 当前 IP」还会连它当时的网络 IP 一起封。<br/>
+          如果那个 IP 上还有已授权的设备（同一个网络），就只封设备、不封 IP，免得把你自己的盒子一起挡了。<br/>
+          手动把设备移出黑名单后，计数从 0 重新开始。
+        </div></details>
+</div><div class="box" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px;background:#0f1420">
+<div class="row" style="margin-bottom:10px">
+<b style="font-size:13px">系统级封禁（内核 drop）</b>
+<span class="badge" id="sysHint">-</span>
+<div class="sp"></div>
+<button id="btnSysOn" onclick="setAutoBlk({sysOn:true})">开启</button>
+<button id="btnSysOff" onclick="setAutoBlk({sysOn:false})">关闭</button>
+</div>
+<div class="row" style="gap:8px;flex-wrap:wrap">
+<span class="muted">封禁时长（小时，0 = 永久）</span>
+<input id="sysTtl" inputmode="numeric" style="width:96px"/>
+<button class="primary" onclick="setAutoBlk({sysTtl:secNum('sysTtl')})">保存时长</button>
+<button onclick="loadBlocks()">刷新内核状态</button>
+</div>
+<details class="help-details"><summary>查看功能说明</summary><div class="muted" style="margin-top:8px;line-height:1.9">
+          开启后，封一个 IP 会同步写进内核防火墙，命中直接在网卡入口丢包——不经过程序、不占连接、不刷面板日志，扫得再快也进不来。<br/>
+          只封公网 IP：内网 / 保留地址、服务器自己的地址、白名单里的 IP 一律不动；同一个网络里还有已授权设备的，本来就只封设备不封 IP。<br/>
+          面板上「移出黑名单」会同步解开内核里的那一条；把设备重新放行也会自动解开它的 IP。<br/>
+          时长从封禁那一刻算，到点内核自动放行；填 0 就是永久封。<br/>
+          右边的「已挡 N 个包」是内核累计丢弃的请求数——这个数字只有系统级封禁才有，因为在网络层就被丢了，程序根本收不到。
+        </div></details>
+</div></section><section aria-labelledby="title-blocks" class="admin-page" data-title="黑名单" hidden="" id="view-blocks"><div class="page-heading"><div><div class="eyebrow">BILITV / CONSOLE</div><h2 id="title-blocks">黑名单</h2><p>设备与 IP 的封禁管理</p></div></div><div class="box" id="blkBox">
+<div class="row" style="margin-bottom:10px">
+<h2 style="margin:0">黑名单</h2>
+<span class="badge" id="blkHint">-</span>
+<div class="sp"></div>
+<button onclick="loadBlocks()">刷新</button>
+</div>
+<div class="muted" style="margin-bottom:12px;line-height:1.9">
+        IP 拉黑：这个网络发来的请求一律被挡。<br/>
         设备拉黑：按 APP 上报的 MAC / 设备标识挡，换 IP、换宽带、换网络都还是挡，也不允许再自助授权。
       </div>
 
-      <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px;background:#0f1420">
-        <div class="row" style="margin-bottom:10px">
-          <b style="font-size:13px">未授权超额自动封禁</b>
-          <span class="badge" id="ablkHint">-</span>
-          <div class="sp"></div>
-          <button id="btnAbOn" onclick="setAutoBlk({on:true})">开启</button>
-          <button id="btnAbOff" onclick="setAutoBlk({on:false})">关闭</button>
-        </div>
-        <div class="row" style="gap:8px;flex-wrap:wrap">
-          <span class="muted">未授权设备成功请求累计满</span>
-          <input id="abNum" style="width:96px" inputmode="numeric">
-          <span class="muted">次 → 自动拉黑</span>
-          <button id="btnAbIpOn" onclick="setAutoBlk({ip:true})">设备 + 当前 IP</button>
-          <button id="btnAbIpOff" onclick="setAutoBlk({ip:false})">只封设备</button>
-          <button class="primary" onclick="setAutoBlk({num:secNum('abNum')})">保存阈值</button>
-        </div>
-        <div class="muted" style="margin-top:8px;line-height:1.9">
-          只统计未授权设备的成功请求（2xx / 3xx）：被门禁挡掉的、被限流挡掉的都不算，已授权设备完全不参与计数。<br>
-          封禁时把它的 MAC / 设备标识一起拉黑，换网络也挡；选「设备 + 当前 IP」还会连它当时的网络 IP 一起封。<br>
-          如果那个 IP 上还有已授权的设备（同一个网络），就只封设备、不封 IP，免得把你自己的盒子一起挡了。<br>
-          手动把设备移出黑名单后，计数从 0 重新开始。
-        </div>
-      </div>
 
-      <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px;background:#0f1420">
-        <div class="row" style="margin-bottom:10px">
-          <b style="font-size:13px">系统级封禁（内核 drop）</b>
-          <span class="badge" id="sysHint">-</span>
-          <div class="sp"></div>
-          <button id="btnSysOn" onclick="setAutoBlk({sysOn:true})">开启</button>
-          <button id="btnSysOff" onclick="setAutoBlk({sysOn:false})">关闭</button>
-        </div>
-        <div class="row" style="gap:8px;flex-wrap:wrap">
-          <span class="muted">封禁时长（小时，0 = 永久）</span>
-          <input id="sysTtl" style="width:96px" inputmode="numeric">
-          <button class="primary" onclick="setAutoBlk({sysTtl:secNum('sysTtl')})">保存时长</button>
-          <button onclick="loadBlocks()">刷新内核状态</button>
-        </div>
-        <div class="muted" style="margin-top:8px;line-height:1.9">
-          开启后，封一个 IP 会同步写进内核防火墙，命中直接在网卡入口丢包——不经过程序、不占连接、不刷面板日志，扫得再快也进不来。<br>
-          只封公网 IP：内网 / 保留地址、服务器自己的地址、白名单里的 IP 一律不动；同一个网络里还有已授权设备的，本来就只封设备不封 IP。<br>
-          面板上「移出黑名单」会同步解开内核里的那一条；把设备重新放行也会自动解开它的 IP。<br>
-          时长从封禁那一刻算，到点内核自动放行；填 0 就是永久封。<br>
-          右边的「已挡 N 个包」是内核累计丢弃的请求数——这个数字只有系统级封禁才有，因为在网络层就被丢了，程序根本收不到。
-        </div>
-      </div>
-
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <select id="blkKind" style="width:160px">
-          <option value="ip">IP</option>
-          <option value="dev">MAC / 设备标识</option>
-          <option value="code">设备码</option>
-        </select>
-        <div style="flex:1;min-width:220px"><input id="blkValue" placeholder="填 IP / MAC / 设备标识，或设备码（如 9806）"></div>
-        <div style="flex:1;min-width:160px"><input id="blkNote" placeholder="备注（可不填）" maxlength="60"></div>
-        <button class="danger" onclick="addBlock()">加入黑名单</button>
-      </div>
-      <div class="devwrap">
-        <table>
-          <thead><tr><th>类型</th><th>对象</th><th>备注</th><th>命中</th><th>最近命中</th><th>加入时间</th><th></th></tr></thead>
-          <tbody id="blkBody"><tr><td colspan="7" class="muted">加载中…</td></tr></tbody>
-        </table>
-      </div>
-      <div class="pager" id="blkPager"></div>
-    </div>
-
-    <!-- 账号使用方式 -->
-    <div class="box">
-      <div class="row" style="margin-bottom:10px">
-        <h2 style="margin:0">账号使用方式</h2>
-        <span class="badge" id="shareHint">-</span>
-      </div>
-      <p class="muted" style="margin:0 0 12px">
-        决定中转要不要拿池子里的会员账号去换高清。盒子界面上是否显示会员号，由这里决定。
-      </p>
-      <div class="row" style="gap:8px;flex-wrap:wrap">
-        <button id="btnShareOff" onclick="setShare('off')">纯游客（不碰账号 · 最高 480P）</button>
-        <button id="btnShareStealth" onclick="setShare('stealth')">用账号但隐藏身份（1080P · 盒子看不到会员号）</button>
-        <button id="btnShareFull" onclick="setShare('full')">直接用账号（1080P+ · 盒子会显示会员号）</button>
-      </div>
-      <p class="muted" style="margin:12px 0 0">
-        纯游客：请求里不带任何账号，零封号风险，画质上限 480P。<br>
-        隐藏身份：用账号换高清，但盒子问"我是谁"时一律回答未登录，界面上不出现会员号。<br>
-        直接用账号：原样注入，画质最好，但盒子会员中心会显示账号昵称，多设备共用有风控风险。
-      </p>
-    </div>
-
-    <!-- 播放画质 -->
-    <div class="box">
-      <div class="row" style="margin-bottom:10px">
-        <h2 style="margin:0">播放画质</h2>
-        <span class="badge" id="qualityHint">-</span>
-      </div>
-      <p class="muted" style="margin:0 0 12px">
-        盒子点开播放时，中转向 B站 请求的清晰度档位。改完立即生效，盒子下次播放就按新档位取流，不用重装 APP。
-      </p>
-      <div class="row" style="gap:8px;flex-wrap:wrap">
-        <button id="btnQ4k" onclick="setQuality('4k')">4K 优先（最高画质）</button>
-        <button id="btnQ1080" onclick="setQuality('1080')">最高 1080P</button>
-        <button id="btnQAuto" onclick="setQuality('auto')">跟随盒子设置</button>
-      </div>
-      <p class="muted" style="margin:12px 0 0">
-        4K 优先：一律向 B站 要最高档，片源有 4K 就给 4K，没有就自动给它的最高档（4K 和 1080P+ 需要账号有大会员）。<br>
-        最高 1080P：封顶 1080P，省带宽、起播更快，普通登录账号就够。<br>
-        跟随盒子设置：中转不改档位，盒子自己选什么就取什么。
-      </p>
-    </div>
-
-    <!-- 分地区代理出口 -->
-    <div class="box">
-      <div class="row" style="margin-bottom:10px">
-        <h2 style="margin:0">代理出口</h2>
-        <span class="badge" id="proxyHint">加载中…</span>
-        <div class="sp"></div>
-        <button id="btnProxyOn" onclick="setProxyEnabled(true)">开启</button>
-        <button id="btnProxyOff" onclick="setProxyEnabled(false)">关闭</button>
-      </div>
-      <p class="muted" style="margin:0 0 12px;line-height:1.9">
-        与 biliroaming-go-server 一样提供 CN / HK / TW / TH / 默认五组出口。请求带 area、region、country 或 locale 时自动选地区；地区出口留空时该地区直接连接，未识别地区才使用默认出口。<br>
-        支持 http://、https://、socks4://、socks5://，可写账号密码，例如 socks5://user:pass@127.0.0.1:1080。留空保存表示保持原值，凭据不会在页面回显。
-      </p>
-      <div id="proxyRows"></div>
-      <div class="row" style="margin-top:12px">
-        <button class="primary" onclick="saveProxy()">保存代理设置</button>
-        <span class="badge" id="proxyMsg"></span>
-      </div>
-    </div>
-
-    <!-- 防刷与安全 -->
-    <div class="box">
-      <div class="row" style="margin-bottom:10px">
-        <h2 style="margin:0">防刷与安全</h2>
-        <span class="badge" id="secHint">-</span>
-      </div>
-      <p class="muted" style="margin:0 0 12px">
-        挡的是三类白嫖：抓包抄走设备标识直接用、同一个 IP 蹭已授权盒子、拿着地址用脚本刷。默认档位正常盒子碰不到，脚本一刷就断。
-      </p>
-      <div class="grid" style="margin-bottom:14px">
-        <div class="card"><div class="k">限流拦截（本次启动）</div><div class="v" id="sec-rl">-</div></div>
-        <div class="card"><div class="k">可疑设备</div><div class="v" id="sec-sus">-</div></div>
-      </div>
-
-      <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#0f1420">
-        <div class="row" style="margin-bottom:10px">
-          <b style="font-size:13px">请求限流</b>
-          <span class="badge" id="rlHint">-</span>
-          <div class="sp"></div>
-          <button id="btnRlOn" onclick="setSec({rlOn:true})">开启</button>
-          <button id="btnRlOff" onclick="setSec({rlOn:false})">关闭</button>
-        </div>
-        <div class="row" style="gap:8px;flex-wrap:wrap">
-          <span class="muted">单设备</span>
-          <input id="rlDev" style="width:88px" inputmode="numeric">
-          <span class="muted">次/分 · 单 IP</span>
-          <input id="rlIp" style="width:88px" inputmode="numeric">
-          <span class="muted">次/分 · 无标识</span>
-          <input id="rlAnon" style="width:88px" inputmode="numeric">
-          <span class="muted">次/分 · 单号取流</span>
-          <input id="rlAcc" style="width:88px" inputmode="numeric">
-          <span class="muted">次/时</span>
-          <button class="primary" onclick="saveSec()">保存阈值</button>
-        </div>
-        <div class="muted" style="margin-top:8px;line-height:1.9" id="rlStatLine">-</div>
-      </div>
-
-      <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#0f1420">
-        <div class="row" style="margin-bottom:10px">
-          <b style="font-size:13px">指纹漂移检测</b>
-          <span class="badge" id="driftHint">-</span>
-          <div class="sp"></div>
-          <button id="btnDriftOn" onclick="setSec({driftOn:true})">开启</button>
-          <button id="btnDriftOff" onclick="setSec({driftOn:false})">关闭</button>
-        </div>
-        <div class="row" style="gap:8px;flex-wrap:wrap">
-          <span class="muted">24 小时内出现在超过</span>
-          <input id="driftSeg" style="width:70px" inputmode="numeric">
-          <span class="muted">个不同网段 → 标为可疑 ·</span>
-          <button id="btnDriftMark" onclick="setSec({driftAuto:false})">只标记</button>
-          <button id="btnDriftAuto" onclick="setSec({driftAuto:true})">自动转待授权</button>
-        </div>
-        <div class="muted" style="margin-top:8px;line-height:1.9">
-          一台盒子正常只在一个网段里活动。抓包抄走的设备标识，往往一天之内从好几个地方冒出来——这就是复刻的特征。<br>
-          只标记：面板上给这台设备打红标，你自己决定怎么处理。自动转待授权：超过阈值直接退回待授权，它下次点播会被挡。
-        </div>
-      </div>
-
-      <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#0f1420">
-        <div class="row" style="margin-bottom:10px">
-          <b style="font-size:13px">未授权设备可浏览</b>
-          <span class="badge" id="browseHint">-</span>
-          <div class="sp"></div>
-          <button id="btnBrowseOn" onclick="setSec({gateBrowse:true})">开启</button>
-          <button id="btnBrowseOff" onclick="setSec({gateBrowse:false})">关闭</button>
-        </div>
-        <div class="muted" style="line-height:1.9">
-          开启后，待授权设备也能正常加载首页、推荐、分区、搜索和封面 —— 只是点播放时仍然拦，会弹授权页。<br>
-          关闭 = 严格模式：待授权设备连推荐页都刷不出来（之前的做法，换 IP 被认成新设备的盒子会满屏「加载失败」）。
-        </div>
-      </div>
-
-    </div>
-
-    <!-- 运行状态 -->
-    <div class="box">
-      <div class="row" style="margin-bottom:10px">
-        <h2 style="margin:0">运行状态</h2>
-        <span class="badge" id="mUp">-</span>
-      </div>
-      <div class="grid" style="margin-bottom:14px">
-        <div class="card"><div class="k">上游平均耗时</div><div class="v" id="m-avg">-</div></div>
-        <div class="card"><div class="k">请求失败率</div><div class="v" id="m-fail">-</div></div>
-        <div class="card"><div class="k">4K 并发 / 今日峰值</div><div class="v" id="m-4k">-</div></div>
-        <div class="card"><div class="k">缓存命中率</div><div class="v" id="m-cache">-</div></div>
-      </div>
-      <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#0f1420">
-        <div class="row" style="margin-bottom:10px">
-          <b style="font-size:13px">账号分配</b>
-          <span class="badge" id="accModeHint">-</span>
-          <div class="sp"></div>
-          <button id="btnAccDev" onclick="setAccMode('device')">按设备固定</button>
-          <button id="btnAccRR" onclick="setAccMode('rr')">每次轮询</button>
-        </div>
-        <div id="accMeta" class="muted" style="line-height:1.95">加载中…</div>
-        <div class="muted" style="margin-top:8px;line-height:1.9">
-          按设备固定：一台盒子认准一个号，多台同时看 4K 也不会挤在同一个号上被限速。<br>
-          每次轮询：每条请求换一个号，适合号多设备少的情况。
-        </div>
-      </div>
-      <div class="row" style="gap:8px;flex-wrap:wrap">
-        <span class="muted">接口缓存</span>
-        <button id="btnCacheOn" onclick="setCache(true)">开启</button>
-        <button id="btnCacheOff" onclick="setCache(false)">关闭</button>
-        <span style="width:10px"></span>
-        <span class="muted">时长</span>
-        <button class="ttl" data-ttl="60" onclick="setCacheTtl(60)">1 分钟</button>
-        <button class="ttl" data-ttl="300" onclick="setCacheTtl(300)">5 分钟</button>
-        <button class="ttl" data-ttl="600" onclick="setCacheTtl(600)">10 分钟</button>
-        <button class="ttl" data-ttl="900" onclick="setCacheTtl(900)">15 分钟</button>
-        <div class="sp"></div>
-        <button onclick="clearCache()">清空缓存</button>
-      </div>
-      <div class="badge" id="cacheHint" style="margin-top:10px">-</div>
-      <p class="muted" style="margin:10px 0 0">
-        只缓存首页、番剧详情、视频详情、搜索这类「谁问都一样」的接口；取流、账号、心跳上报一律不缓存，盒子看到的画质和授权状态永远是最新的。<br>
-        4K 并发 = 此刻正在向 B站 要 4K 的设备数；失败率统计本进程启动以来的所有上游请求。
-      </p>
-    </div>
-
-    <!-- 添加会员账号 -->
-    <div class="box">
-      <h2>添加会员账号</h2>
-      <div class="tabs">
-        <button class="on" data-tab="qr" onclick="tab('qr')">扫码登录</button>
-        <button data-tab="sms" onclick="tab('sms')">手机验证码</button>
-        <button data-tab="paste" onclick="tab('paste')">粘贴 Cookie</button>
-      </div>
-
-      <div class="pane on" id="pane-qr">
-        <div class="row">
-          <div id="qrbox"><span style="color:#555;font-size:12px">点下面按钮生成</span></div>
-          <div style="flex:1;min-width:240px">
-            <button class="primary" onclick="newQr()">生成二维码</button>
-            <p class="muted" style="margin-top:12px">用手机 B站 App 扫码 → 在手机上点确认。<br>登录成功后 Cookie 会自动进池，状态会在这里变绿。</p>
-            <div class="okc" id="qrMsg"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="pane" id="pane-sms">
-        <div class="row" style="max-width:520px">
-          <div style="flex:1;min-width:200px"><input id="tel" placeholder="手机号" maxlength="11"></div>
-          <button id="smsCaptchaBtn" onclick="prepareSmsCaptcha()">显示滑块</button>
-        </div>
-        <div id="smsCaptchaBox" style="max-width:520px;min-height:44px;margin-top:12px"></div>
-        <div class="row" style="max-width:520px;margin-top:10px">
-          <div style="flex:1;min-width:200px"><input id="code" placeholder="短信验证码" maxlength="6"></div>
-          <button class="primary" id="smsLoginBtn" onclick="verifySms()" disabled>登录</button>
-        </div>
-        <div class="err" id="smsMsg"></div>
-        <p class="muted">先点击「显示滑块」并手动完成 B站 验证。滑块通过后系统会自动发送短信，再输入短信验证码登录。</p>
-      </div>
-
-      <div class="pane" id="pane-paste">
-        <textarea id="ck" placeholder="SESSDATA=xxx; bili_jct=xxx; DedeUserID=xxx" style="width:100%;height:90px;background:#0c111b;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:10px;font-size:12px"></textarea>
-        <div style="margin-top:10px"><button class="primary" onclick="pasteCk()">添加</button></div>
-        <div class="err" id="pasteMsg"></div>
-      </div>
-    </div>
-
-    <!-- Cookie 池 -->
-    <div class="box">
-      <div class="row" style="margin-bottom:10px">
-        <h2 style="margin:0">Cookie 池</h2>
-        <div class="sp"></div>
-        <button onclick="checkAll()">全部校验</button>
-      </div>
-      <table>
-        <thead><tr><th>账号</th><th>UID</th><th>状态</th><th>会员</th><th>来源</th><th>最近校验</th><th></th></tr></thead>
-        <tbody id="accBody"><tr><td colspan="7" class="muted">加载中…</td></tr></tbody>
-      </table>
-    </div>
-
-    <div class="box">
-      <h2>运行日志</h2>
-      <div class="log" id="logs"></div>
-    </div>
-  </div>
-
-  <!-- 修改管理员密码 -->
-  <div id="pwModal" class="modal hide" onclick="if(event.target===this)closePw()">
-    <div class="modal-card">
-      <h2>修改管理员密码</h2>
-      <label class="fl">当前密码</label>
-      <input id="pwOld" type="password" autocomplete="current-password" placeholder="现在用的后台密码">
-      <label class="fl">新密码</label>
-      <input id="pwNew" type="password" autocomplete="new-password" placeholder="至少 6 位">
-      <label class="fl">确认新密码</label>
-      <input id="pwNew2" type="password" autocomplete="new-password" placeholder="再输一遍">
-      <div class="err" id="pwErr"></div>
-      <div class="okc" id="pwOk"></div>
-      <div class="row" style="margin-top:4px">
-        <div class="sp"></div>
-        <button onclick="closePw()">取消</button>
-        <button class="primary" id="pwBtn" onclick="doChangePw()">确认修改</button>
-      </div>
-      <div class="muted" style="margin-top:10px">改完这个密码，其他设备上的登录会失效，当前这台不受影响。</div>
-    </div>
-  </div>
+<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
+<select id="blkKind" style="width:160px">
+<option value="ip">IP</option>
+<option value="dev">MAC / 设备标识</option>
+<option value="code">设备码</option>
+</select>
+<div style="flex:1;min-width:220px"><input id="blkValue" placeholder="填 IP / MAC / 设备标识，或设备码（如 9806）"/></div>
+<div style="flex:1;min-width:160px"><input id="blkNote" maxlength="60" placeholder="备注（可不填）"/></div>
+<button class="danger" onclick="addBlock()">加入黑名单</button>
 </div>
-
+<div aria-label="可滚动列表；滚动查看更多记录" class="devwrap" tabindex="0">
+<table>
+<thead><tr><th>类型</th><th>对象</th><th>备注</th><th>命中</th><th>最近命中</th><th>加入时间</th><th>操作</th></tr></thead>
+<tbody id="blkBody"><tr><td class="muted" colspan="7">加载中…</td></tr></tbody>
+</table>
+</div><div class="list-scroll-hint">列表可上下滚动 · 使用底部分页查看更多</div>
+<div class="pager" id="blkPager"></div>
+</div></section><section aria-labelledby="title-logs" class="admin-page" data-title="运行日志" hidden="" id="view-logs"><div class="page-heading"><div><div class="eyebrow">BILITV / CONSOLE</div><h2 id="title-logs">运行日志</h2><p>查看最近的服务事件</p></div></div><div class="box">
+<h2>运行日志</h2>
+<div class="log" id="logs"></div>
+</div></section><section aria-labelledby="title-system" class="admin-page" data-title="系统设置" hidden="" id="view-system"><div class="page-heading"><div><div class="eyebrow">BILITV / CONSOLE</div><h2 id="title-system">系统设置</h2><p>管理员账号与访问入口</p></div></div><div class="box"><h2>管理员账号</h2><p class="muted">沿用当前后台密码与登录会话，不会修改现有授权数据。</p><button class="primary" onclick="openPw()">修改管理员密码</button></div><div class="box"><h2>访问入口</h2><div class="system-links"><a href="https://app.b.xaitr.com/auth" rel="noopener" target="_blank">设备授权页 <span>↗</span></a><a href="/status" rel="noopener" target="_blank">公开运行状态 <span>↗</span></a></div><p class="muted">管理后台保持 HTTPS；设备兼容入口继续沿用现有 HTTP / HTTPS 配置。</p></div><div class="box"><h2>界面与导航</h2><p class="muted">各功能独立切换，当前栏目保存在地址栏，可使用浏览器前进 / 后退。手机点左上角菜单切换栏目。</p><button onclick="navigateAdmin('overview')">返回运行总览</button></div></section></div></div></div>
+<!-- 修改管理员密码 -->
+<div class="modal hide" id="pwModal" onclick="if(event.target===this)closePw()">
+<div class="modal-card">
+<h2>修改管理员密码</h2>
+<label class="fl">当前密码</label>
+<input autocomplete="current-password" id="pwOld" placeholder="现在用的后台密码" type="password"/>
+<label class="fl">新密码</label>
+<input autocomplete="new-password" id="pwNew" placeholder="至少 6 位" type="password"/>
+<label class="fl">确认新密码</label>
+<input autocomplete="new-password" id="pwNew2" placeholder="再输一遍" type="password"/>
+<div class="err" id="pwErr"></div>
+<div class="okc" id="pwOk"></div>
+<div class="row" style="margin-top:4px">
+<div class="sp"></div>
+<button onclick="closePw()">取消</button>
+<button class="primary" id="pwBtn" onclick="doChangePw()">确认修改</button>
+</div>
+<div class="muted" style="margin-top:10px">改完这个密码，其他设备上的登录会失效，当前这台不受影响。</div>
+</div>
+</div>
+</div>
 <script>
 let pollTimer=null, qrKey=null;
 /* HTML 转义：凡是服务端来的字符串（设备名/UA、账号昵称、日志）进 innerHTML 前都必须过一遍 */
@@ -632,8 +594,8 @@ function devRow(d,rankNo){
       <td>${rankNo?'<span class="muted" style="font-size:11px;display:block;line-height:1.2">#'+rankNo+'</span>':''}<b style="font-family:ui-monospace,monospace;color:#9fc3ff">${esc(d.code||'-')}</b></td>
       <td>${esc(d.model||d.name||'未知机型')}<br><span class="muted" style="font-size:12px">首次接入 ${esc(fmt(d.firstAt))}</span></td>
       <td class="muted"><span style="color:${stable?'#7ee0a8':'#e0a97e'};font-family:ui-monospace,monospace;font-size:12px">${esc(ident)}</span><br><span style="font-size:12px">最近网络 ${esc(d.ip||'-')}</span></td>
-      <td>${d.status==='ok'?'<span class="tag ok">已授权</span>':d.status==='deny'?'<span class="tag bad">已拒绝</span>':'<span class="tag vip">待授权</span>'}${d.inBlock?'<span class="tag bad" style="margin-left:4px">已拉黑</span>':''}${d.autoBlk?'<span class="tag bad" style="margin-left:4px" title="未授权请求成功 '+esc(d.autoBlk.n)+' 次，系统自动拉黑">自动封</span>':''}${d.suspect?'<span class="tag bad" style="margin-left:4px" title="24 小时内出现在 '+esc(d.suspect.segs)+' 个不同网段，疑似设备标识被抓包复用">可疑</span>':''}</td>
-      <td class="muted">${Number(d.req)||0} / ${Number(d.blocked)||0}${d.status!=='ok'&&Number(d.okReq)>0?'<br><span style="font-size:11px;color:'+(Number(d.okReq)>=((typeof ABLK!=='undefined'?ABLK.num:1000)*0.8)?'#ffc861':'#9fb0c9')+'">未授权成功 '+Number(d.okReq)+'/'+(typeof ABLK!=='undefined'?ABLK.num:1000)+'</span>':''}${d.segs24?'<br><span style="font-size:11px">24h 网段 '+esc(d.segs24)+'</span>':''}</td>
+      <td>${d.status==='ok'?'<span class="tag ok">已授权</span>':d.status==='deny'?'<span class="tag bad">已拒绝</span>':'<span class="tag vip">待授权</span>'}${d.inBlock?'<span class="tag bad" style="margin-left:4px">已拉黑</span>':''}${d.autoBlk?'<span class="tag bad" style="margin-left:4px" title="未授权总请求 '+esc(d.autoBlk.n)+' 次，系统自动拉黑">自动封</span>':''}${d.suspect?'<span class="tag bad" style="margin-left:4px" title="24 小时内出现在 '+esc(d.suspect.segs)+' 个不同网段，疑似设备标识被抓包复用">可疑</span>':''}</td>
+      <td class="muted">${Number(d.req)||0} / ${Number(d.blocked)||0}${d.status!=='ok'&&Number(d.req)>0?'<br><span style="font-size:11px;color:'+(Number(d.req)>=((typeof ABLK!=='undefined'?ABLK.num:10000)*0.8)?'#ffc861':'#9fb0c9')+'">未授权总请求 '+Number(d.req)+'/'+(typeof ABLK!=='undefined'?ABLK.num:10000)+'</span>':''}${d.segs24?'<br><span style="font-size:11px">24h 网段 '+esc(d.segs24)+'</span>':''}</td>
       <td class="muted">${esc(fmt(d.lastAt))}</td>
       <td style="text-align:right;white-space:nowrap">${d.status==='ok'
         ? '<button onclick="devAct(\'deny\',\''+did+'\')">取消授权</button>'
@@ -746,12 +708,12 @@ function clearUnauth(){
 }
 /* ---------------- 黑名单 ---------------- */
 const BLK={ips:[],devs:[],page:1,size:10};   // 黑名单每页 10 条
-const ABLK={on:true,num:1000,ip:true,sys:null};
+const ABLK={on:true,num:10000,ip:true,sys:null};
 function loadBlocks(){
   return q('/panel-api/blocks').then(r=>{
     if(!r||!r.ok)return;
     BLK.ips=r.ips||[]; BLK.devs=r.devs||[];
-    if(r.auto){ABLK.on=!!r.auto.on;ABLK.num=Number(r.auto.num)||1000;ABLK.ip=!!r.auto.ip;}
+    if(r.auto){ABLK.on=!!r.auto.on;ABLK.num=Number(r.auto.num)||10000;ABLK.ip=!!r.auto.ip;}
     if(r.sys)ABLK.sys=r.sys;
     paintAutoBlk();
     renderBlocks();
@@ -779,7 +741,7 @@ function paintAutoBlk(){
 }
 function setAutoBlk(patch){
   q('/panel-api/autoblk',{method:'POST',body:JSON.stringify(patch||{})}).then(r=>{
-    if(r&&r.ok){ABLK.on=!!r.on;ABLK.num=Number(r.num)||1000;ABLK.ip=!!r.ip;if(r.sys)ABLK.sys=r.sys;paintAutoBlk();}
+    if(r&&r.ok){ABLK.on=!!r.on;ABLK.num=Number(r.num)||10000;ABLK.ip=!!r.ip;if(r.sys)ABLK.sys=r.sys;paintAutoBlk();}
     else alert('没保存上，再试一次');
   }).catch(()=>alert('网络不通，再试一次'));
 }
@@ -1201,5 +1163,34 @@ setInterval(function(){
   if(m && !m.classList.contains('hide')) loadMetrics();
 },20000);
 </script>
-</body>
+<script>
+/* Independent workspace routes. IDs and API handlers remain compatible. */
+function toggleAdminMenu(force){
+ const root=document.getElementById('main');const on=typeof force==='boolean'?force:!root.classList.contains('menu-open');root.classList.toggle('menu-open',on);document.getElementById('menuTrigger').setAttribute('aria-expanded',String(on));
+}
+function navigateAdmin(name){
+ if(!document.getElementById('view-'+name))name='overview';
+ if(location.hash!=='#'+name){location.hash=name;}else renderAdminRoute();
+}
+function renderAdminRoute(){
+ const requested=location.hash.slice(1),name=document.getElementById('view-'+requested)?requested:'overview';
+ document.querySelectorAll('.admin-page').forEach(el=>{el.hidden=el.id!=='view-'+name;});
+ document.querySelectorAll('[data-route]').forEach(el=>{const active=el.dataset.route===name;el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
+ const page=document.getElementById('view-'+name);document.getElementById('currentPage').textContent=page.dataset.title;document.title=page.dataset.title+' · BiliTV';toggleAdminMenu(false);window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',renderAdminRoute);
+document.addEventListener('keydown',event=>{if(event.key==='Escape')toggleAdminMenu(false);});
+renderAdminRoute();
+// Mobile card rows preserve the same table controls without horizontal hunting.
+['devBody','blkBody','accBody'].forEach(id=>{
+ const body=document.getElementById(id),table=body.closest('table');
+ const labels=Array.from(table.querySelectorAll('thead th')).map(el=>el.textContent.trim());
+ const decorate=()=>Array.from(body.rows).forEach(row=>Array.from(row.cells).forEach((cell,index)=>{
+  if(cell.hasAttribute('colspan'))return;
+  cell.dataset.label=labels[index]||'操作';
+  if(!cell.querySelector(':scope > .cell-value')){const value=document.createElement('div');value.className='cell-value';while(cell.firstChild)value.appendChild(cell.firstChild);cell.appendChild(value);}
+ }));
+ new MutationObserver(decorate).observe(body,{childList:true});decorate();
+});
+</script></body>
 </html>
