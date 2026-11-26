@@ -1,0 +1,33 @@
+services:
+  bilitv:
+    image: lusean23/bilitv:${BILITV_TAG:-latest}
+    init: true
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      BIND: 0.0.0.0
+      PORT: "8601"
+      DEFAULT_PORT: "8601"
+      PORT_MAP: 8601:api,8602:app,8603:passport,8604:account,8605:bangumi,8606:member
+      STATE_DB: /data/data.sqlite3
+      LOG_DIR: /data/logs
+    ports:
+      - "127.0.0.1:8601:8601"
+      - "127.0.0.1:8602:8602"
+      - "127.0.0.1:8603:8603"
+      - "127.0.0.1:8604:8604"
+      - "127.0.0.1:8605:8605"
+      - "127.0.0.1:8606:8606"
+    volumes:
+      - bilitv-data:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  bilitv-data:
